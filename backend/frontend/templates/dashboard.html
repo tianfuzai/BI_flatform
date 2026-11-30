@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}数据看板 · 智析 BI{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>数据看板</h1>
+    <div class="sub" id="periodLabel">加载中 ...</div>
+  </div>
+  <button class="btn secondary" onclick="loadDashboard()">刷新数据</button>
+</div>
+
+<div class="panel filter-panel">
+  <div class="filter-row">
+    <label>时间范围
+      <select id="periodSelect">
+        <option value="current_month">本月</option>
+        <option value="last_month">上月</option>
+        <option value="last_3_months">近3个月</option>
+        <option value="current_year">今年至今</option>
+        <option value="last_year">去年</option>
+      </select>
+    </label>
+    <label>区域
+      <select id="regionSelect"><option value="">全部区域</option></select>
+    </label>
+    <label>渠道
+      <select id="channelSelect"><option value="">全部渠道</option></select>
+    </label>
+    <label>品类
+      <select id="categorySelect"><option value="">全部品类</option></select>
+    </label>
+    <button class="btn secondary small" onclick="clearFilters()">清除筛选</button>
+  </div>
+  <div class="chips" id="activeFilters"></div>
+</div>
+
+<div class="cards" id="cards"></div>
+
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-head">
+      <h2>销售额趋势</h2>
+      <div class="panel-actions">
+        <span class="hint">近 12 个月 · 万元</span>
+        <button class="btn small secondary" onclick="openChartDetail('trend')">详情</button>
+      </div>
+    </div>
+    <div class="chart" id="trendChart"></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head">
+      <h2>区域分布</h2>
+      <div class="panel-actions">
+        <span class="hint" id="regionHint">销售额</span>
+        <button class="btn small secondary" onclick="openChartDetail('region')">详情</button>
+      </div>
+    </div>
+    <div class="chart" id="regionChart"></div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-head">
+      <h2>渠道结构</h2>
+      <div class="panel-actions">
+        <span class="hint" id="channelHint">销售额占比</span>
+        <button class="btn small secondary" onclick="openChartDetail('channel')">详情</button>
+      </div>
+    </div>
+    <div class="chart" id="channelChart"></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head">
+      <h2>品类分布</h2>
+      <div class="panel-actions">
+        <span class="hint">销售额</span>
+        <button class="btn small secondary" onclick="openChartDetail('category')">详情</button>
+      </div>
+    </div>
+    <div class="chart" id="categoryChart"></div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-head">
+      <h2>异常提示</h2>
+      <span class="hint">近 12 个月 · 区域/渠道/品类三层归因</span>
+    </div>
+    <div id="anomalyList"></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head">
+      <h2>最近问数记录</h2>
+      <a class="hint" href="/history">查看全部 →</a>
+    </div>
+    <div id="recentTable"></div>
+  </div>
+</div>
+
+<div class="modal" id="chartModal" aria-hidden="true">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="chartModalTitle">图表详情</h3>
+      <button class="modal-close" onclick="closeChartDetail()">×</button>
+    </div>
+    <div id="chartModalBody"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/chart.js"></script>
+<script src="/static/js/dashboard.js"></script>
+{% endblock %}

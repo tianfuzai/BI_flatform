@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}分析报告 · 智析 BI{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>分析报告</h1>
+    <div class="sub">生成经营分析报告，在线预览、编辑正文、回溯历史版本并导出 Word</div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><h2>生成新报告</h2><span class="hint">内容取自本月概览与近 12 个月异常检测</span></div>
+  <form id="reportForm" class="form-grid">
+    <label>报告标题
+      <input type="text" id="title" value="月度经营分析报告" maxlength="60" required>
+    </label>
+    <label>关联问题（可不填）
+      <input type="text" id="question" placeholder="例如：本月销售额为什么下降">
+    </label>
+    <div class="full">
+      <button class="btn" type="submit">生成报告</button>
+    </div>
+  </form>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><h2>报告列表</h2><span class="hint">按生成时间倒序</span></div>
+  <div id="reportList"></div>
+</div>
+
+<div class="panel" id="previewPanel" style="display:none;">
+  <div class="panel-head">
+    <h2 id="previewTitle">报告预览</h2>
+    <div class="panel-actions">
+      <span class="hint" id="previewMeta"></span>
+      <button class="btn small secondary" id="editBtn" onclick="startEdit()">编辑正文</button>
+      <button class="btn small secondary" onclick="loadRevisions()">历史版本</button>
+    </div>
+  </div>
+  <div id="previewBody" class="answer"></div>
+</div>
+
+<div class="panel" id="editorPanel" style="display:none;">
+  <div class="panel-head">
+    <h2>编辑报告</h2>
+    <div class="panel-actions">
+      <span class="hint" id="editorMeta"></span>
+      <button class="btn small secondary" onclick="saveReport()">保存</button>
+      <button class="btn small secondary" onclick="togglePublish()" id="publishBtn">发布</button>
+      <button class="btn small secondary" onclick="cancelEdit()">取消</button>
+    </div>
+  </div>
+  <div class="edit-head">
+    <label>标题
+      <input type="text" id="editorTitle" maxlength="60">
+    </label>
+    <label>状态
+      <select id="editorStatus">
+        <option value="draft">草稿</option>
+        <option value="published">已发布</option>
+      </select>
+    </label>
+  </div>
+  <textarea id="editorContent" class="editor-area" spellcheck="false"></textarea>
+  <div class="hint" style="margin-top:8px;">正文使用 Markdown：一级标题 #、二级标题 ##、列表 -、表格用 | 分隔。保存后会自动留一份历史版本。</div>
+</div>
+
+<div class="modal" id="revisionModal" aria-hidden="true">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>历史版本</h3>
+      <button class="modal-close" onclick="closeRevisions()">×</button>
+    </div>
+    <div id="revisionBody"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/reports.js"></script>
+{% endblock %}

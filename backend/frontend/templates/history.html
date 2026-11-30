@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}问数历史 · 智析 BI{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>问数历史</h1>
+    <div class="sub">每次提问都会留痕：问题、命中指标、行数、耗时和生成的 SQL 都能回看</div>
+  </div>
+  <div class="panel-actions">
+    {% if user and user.role == 'admin' %}
+    <label class="switch-inline"><input type="checkbox" id="scopeAll"> 查看全企业提问</label>
+    {% endif %}
+    <button class="btn small secondary" id="refreshBtn">刷新</button>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <h2>提问记录</h2>
+    <span class="hint" id="historyMeta">加载中 ...</span>
+  </div>
+  <div id="historyList"></div>
+  <div class="pager" id="historyPager"></div>
+</div>
+
+<div class="modal" id="detailModal" aria-hidden="true">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>问数详情</h3>
+      <button class="modal-close" onclick="closeDetail()">×</button>
+    </div>
+    <div id="detailBody"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/history.js"></script>
+{% endblock %}

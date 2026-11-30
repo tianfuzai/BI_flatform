@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}智析 BI{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+  <link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232f6eff'/><circle cx='16' cy='13' r='4' fill='white'/><rect x='8' y='20' width='4' height='5' rx='1' fill='white'/><rect x='14' y='17' width='4' height='8' rx='1' fill='white'/><rect x='20' y='19' width='4' height='6' rx='1' fill='white'/></svg>">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="logo">智</span>
+      <div>
+        <strong>智析 BI</strong>
+        <small>数据洞察与报告</small>
+      </div>
+    </div>
+    <nav>
+      <a href="/" class="{{ 'active' if active == 'dashboard' else '' }}">数据看板</a>
+      <a href="/ask" class="{{ 'active' if active == 'ask' else '' }}">智能问数</a>
+      <a href="/reports" class="{{ 'active' if active == 'reports' else '' }}">分析报告</a>
+      <a href="/history" class="{{ 'active' if active == 'history' else '' }}">问数历史</a>
+      {% if user and user.role == 'admin' %}
+      <a href="/admin" class="{{ 'active' if active == 'admin' else '' }}">后台管理</a>
+      {% endif %}
+    </nav>
+    <div class="sidebar-foot">
+      <div class="user">
+        {{ user.display_name or user.username if user else '' }}
+        <small>{{ role_name }}</small>
+      </div>
+      <button class="ghost" id="logoutBtn">退出登录</button>
+    </div>
+  </aside>
+  <main class="main">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+<script src="/static/js/api.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

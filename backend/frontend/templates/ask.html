@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}智能问数 · 智析 BI{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>智能问数</h1>
+    <div class="sub">用一句中文问出数据，系统自动检索口径、生成 SQL、出图并解释；支持本地语音识别和流式返回，断网也能演示</div>
+  </div>
+</div>
+
+<div class="panel">
+  <form id="askForm">
+    <div class="ask-box">
+      <textarea id="question" placeholder="例如：近6个月各区域的销售额趋势（回车发送，Shift+回车换行）"></textarea>
+      <div class="ask-actions">
+        <button class="btn" type="submit" id="askBtn">开始分析</button>
+        <button class="btn secondary" type="button" id="voiceBtn" title="语音输入问题，优先用本地识别，断网可用">语音提问</button>
+      </div>
+    </div>
+    <div class="hint" id="voiceHint"></div>
+    <div class="chips" id="chips"></div>
+  </form>
+</div>
+
+<div id="result"></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/chart.js"></script>
+<script src="/static/js/ask.js"></script>
+{% endblock %}

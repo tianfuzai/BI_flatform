@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}后台管理 · 智析 BI{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>后台管理</h1>
+    <div class="sub">维护企业、部门、数据源、业务指标、字段字典、常见问题、口径规则、报表和用户，审计日志只读留痕</div>
+  </div>
+  <button class="btn secondary" onclick="loadStats()">刷新统计</button>
+</div>
+
+<div class="cards" id="statCards"></div>
+
+<div class="panel">
+  <div class="tabs" id="resourceTabs"></div>
+
+  <div style="display:flex;gap:10px;margin-bottom:14px;">
+    <input id="searchInput" placeholder="按名称搜索" style="flex:1;padding:9px 12px;border:1px solid #e6eaf2;border-radius:8px;">
+    <button class="btn" id="createBtn" onclick="openForm()">新增</button>
+    <button class="btn secondary" onclick="loadList()">查询</button>
+  </div>
+
+  <div id="formPanel" class="panel" style="display:none;background:#fafbff;">
+    <div class="panel-head"><h2 id="formTitle">新增记录</h2></div>
+    <form id="editForm" class="form-grid"></form>
+  </div>
+
+  <div id="listTable"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;">
+    <span class="hint" id="pageInfo"></span>
+    <div>
+      <button class="btn small secondary" onclick="changePage(-1)">上一页</button>
+      <button class="btn small secondary" onclick="changePage(1)">下一页</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/admin.js"></script>
+{% endblock %}

@@ -1,0 +1,10 @@
+fastapi>=0.115.0
+uvicorn>=0.30.0
+jinja2>=3.1.4
+python-multipart>=0.0.9
+python-docx>=1.1.2
+pymysql>=1.1.1
+httpx>=0.27.0
+pytest>=8.2.0
+# 本地离线语音识别，模型文件单独下载，不进仓库
+vosk>=0.3.45

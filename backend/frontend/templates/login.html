@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>登录 · 智析 BI</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+  <link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232f6eff'/><circle cx='16' cy='13' r='4' fill='white'/><rect x='8' y='20' width='4' height='5' rx='1' fill='white'/><rect x='14' y='17' width='4' height='8' rx='1' fill='white'/><rect x='20' y='19' width='4' height='6' rx='1' fill='white'/></svg>">
+</head>
+<body>
+<div class="login-page">
+  <div class="login-card">
+    <h1>智析 BI 数据洞察平台</h1>
+    <p>自然语言问数 · 指标看板 · 异常归因 · 报告生成</p>
+    <form id="loginForm">
+      <label>账号
+        <input type="text" id="username" value="admin" autocomplete="username" required>
+      </label>
+      <label>密码
+        <input type="password" id="password" value="123456" autocomplete="current-password" required>
+      </label>
+      <button class="btn" type="submit">登录系统</button>
+    </form>
+    <div class="login-tip">
+      演示账号：admin / analyst / manager，密码均为 123456。<br>
+      admin 可进入后台管理，analyst 与 manager 只能看数据和问数。
+    </div>
+  </div>
+</div>
+<script src="/static/js/api.js"></script>
+<script>
+document.getElementById("loginForm").onsubmit = async (event) => {
+  event.preventDefault();
+  const username = document.getElementById("username").value.trim();
+  const password = document.getElementById("password").value;
+  try {
+    await api("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ username, password }),
+    });
+    location.href = "/";
+  } catch (error) {
+    toast(error.message, true);
+  }
+};
+</script>
+</body>
+</html>
