@@ -46,7 +46,12 @@ def _filters(region: str = "", channel: str = "", category: str = "") -> dict:
 
 @router.get("/health")
 def health():
-    return {"status": "ok", "db": db.ping(), "llm": llm.status()["mode"]}
+    from ..config import DEMO_DATE
+    from ..services import periods
+
+    return {"status": "ok", "db": db.ping(), "llm": llm.status()["mode"],
+            "demo_date": periods.demo_today().isoformat(),
+            "demo_date_fixed": bool(DEMO_DATE)}
 
 
 @router.get("/dashboard")

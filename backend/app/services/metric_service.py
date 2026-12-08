@@ -22,7 +22,7 @@ def _change(cur, prev) -> float | None:
 
 def period_window(period: str, today: date | None = None) -> dict:
     """把一个期间名落成当前区间、上一周期和去年同期。"""
-    today = today or date.today()
+    today = today or periods.demo_today()
     if period == "last_month":
         cur_start, cur_end = periods.previous_month_bounds(today)
         y, m = periods.shift_month(today.year, today.month, -1)
@@ -52,7 +52,7 @@ def period_window(period: str, today: date | None = None) -> dict:
 
 def overview(today: date | None = None, period: str = "current_month",
              filters: dict | None = None) -> dict:
-    today = today or date.today()
+    today = today or periods.demo_today()
     filters = filters or {}
     window = period_window(period, today)
 
@@ -129,7 +129,7 @@ def breakdown(metric_code: str = "gmv", dimension: str = "region",
     metric = query_service.get_metric(metric_code)
     if not metric:
         raise ValueError(f"未知指标：{metric_code}")
-    today = today or date.today()
+    today = today or periods.demo_today()
     window = period_window(period, today)
     start, end, label = window["start"], window["end"], window["label"]
 
@@ -173,7 +173,7 @@ def filter_options() -> dict:
 def dashboard(today: date | None = None, user_id: int | None = None,
               period: str = "current_month", filters: dict | None = None) -> dict:
     """首页一次性把要用的数据给全，减少前端请求次数。"""
-    today = today or date.today()
+    today = today or periods.demo_today()
     filters = filters or {}
     overview_data = overview(today, period, filters)
     if user_id:
@@ -208,3 +208,4 @@ def dashboard(today: date | None = None, user_id: int | None = None,
         "anomalies": anomaly_service.scan("gmv", 12, today),
         "recent": recent,
     }
+

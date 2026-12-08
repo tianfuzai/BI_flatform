@@ -64,7 +64,7 @@ python -m venv .venv
 # 2. 安装依赖
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 
-# 3. 离线语音模型（约 42MB，可选；不装就用浏览器识别，断网时语音不可用）
+# 3. 离线语音模型（约 65MB，可选；不装就用浏览器识别，断网时语音不可用）
 curl.exe -L -o models\vosk-cn.zip https://alphacephei.com/vosk/models/vosk-model-small-cn-0.22.zip
 Expand-Archive models\vosk-cn.zip -DestinationPath models
 Remove-Item models\vosk-cn.zip
@@ -180,8 +180,11 @@ BI_LLM_MODEL=deepseek-chat
 不填也能跑，只是"分析结论"由规则模板生成。`BI_LLM_ENABLE_SQL=1` 会尝试让模型直接写 SQL，
 写出来的语句仍要过校验器，失败自动回退到模板。
 
-目前 `.env` 未接入自动加载，需要先在 PowerShell 里 `$env:BI_LLM_API_KEY="sk-xxx"`，
-或者装 `python-dotenv` 后在 `config.py` 里加一行 `load_dotenv()`。
+`config.py` 启动时会自己读项目根目录的 `.env`（KEY=VALUE，# 注释），不用装 python-dotenv，
+也不用先 `$env:...`；命令行里已有的环境变量优先。改完 `.env` 要重启服务才生效。
+
+演示库的数据截止 2026-11-30，所以 `.env` 里另有 `BI_DEMO_DATE=2026-11-30`，
+让"本月/近 6 个月"落在有数据的那段时间；想按真实系统日期算就把它留空。
 
 ## 十、安全设计与已知边界
 
@@ -219,7 +222,7 @@ BI_LLM_MODEL=deepseek-chat
 - 问数一次只处理一个指标，多指标对比（"销售额和订单量"）需要拆成两次问
 - 时间表达覆盖本月/上月/今年/去年/近 N 个月/指定年月，不支持"上周""第三季度"
 - Agent 是固定编排，不是自由规划；好处是可解释、可测试，代价是灵活性有限
-- 语音问数默认走本地 Vosk 中文小模型（约 42MB，CPU 推理，16k 单声道，单次最长 15 秒，首次加载约 1 秒）；模型缺失时回退浏览器 Web Speech（Chrome/Edge，需能连上云端识别），两者都不可用时只能打字，页面会给出提示
+- 语音问数默认走本地 Vosk 中文小模型（约 65MB，CPU 推理，16k 单声道，单次最长 15 秒，首次加载约 1 秒）；模型缺失时回退浏览器 Web Speech（Chrome/Edge，需能连上云端识别），两者都不可用时只能打字，页面会给出提示
 - SSE 流式靠单进程内存队列转发，服务重启会中断正在跑的分析，刷新页面后需要重新提问
 - 看板筛选只支持区域/渠道/品类三个维度，且下拉值来自当前企业已有数据；新增维度要同时改后端白名单和前端下拉
 
@@ -233,3 +236,4 @@ BI_LLM_MODEL=deepseek-chat
 | 07 测试用例 | `tests/golden_questions.json` 的 20 条标准问题 |
 | 08 测试日志 / 11 问题跟踪表 | 开发过程中真实记录的问题与回测 |
 | 答辩 PPT | `docs/screenshots` 里的运行截图 |
+

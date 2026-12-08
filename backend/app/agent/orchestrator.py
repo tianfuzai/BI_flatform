@@ -18,7 +18,7 @@ from .. import config, sqlguard
 from ..db import db
 from ..deps import current_enterprise
 from ..llm.client import llm
-from ..services import anomaly_service, chart_service, query_service
+from ..services import anomaly_service, chart_service, periods, query_service
 from . import registry
 from . import tools  # noqa: F401  导入即完成工具注册
 
@@ -28,7 +28,7 @@ def ask(question: str, user_id: int | None = None, today: date | None = None,
     """跑完整条问数链路；on_step 用于流式接口，每完成一个工具就回调一次。"""
     started = time.perf_counter()
     trace: list[dict] = []
-    today = today or date.today()
+    today = today or periods.demo_today()
 
     def emit(item: dict) -> None:
         trace.append(item)
@@ -208,3 +208,4 @@ def _friendly_error(exc: Exception) -> str:
     if isinstance(exc, PermissionError):
         return "缺少数据范围，无法查询业务数据"
     return "分析失败，请稍后重试"
+

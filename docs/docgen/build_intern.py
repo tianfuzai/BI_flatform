@@ -5,11 +5,13 @@
 这里保留一的固定文字和成绩评定，重写二和三。
 """
 
+from copy import deepcopy
 from pathlib import Path
 
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Cm, Pt
+from docx.text.paragraph import Paragraph
 
 TPL = Path(r"C:\Users\Lenovo\AppData\Local\Temp\sx_report_tpl.docx")
 OUT = Path(r"D:\PythonProject2\BI_flatform\docs\提交材料\13.软件工程综合实践实习报告.docx")
@@ -154,8 +156,11 @@ def build():
     set_text(doc.paragraphs[20], "二Ο二六年十一月三十日")
     set_text(doc.paragraphs[28],
              "实习周数：　　 4 周　           实习时间：  2026.11.02—2026.11.30")
-    set_text(doc.paragraphs[30],
-             "实习单位：【待填：实习单位】　  实习地点：【待填：实习地点】")
+    unit_p = doc.paragraphs[30]
+    set_text(unit_p, "实习单位：四川华迪信息技术有限公司")
+    site_el = deepcopy(unit_p._p)
+    unit_p._p.addnext(site_el)
+    set_text(Paragraph(site_el, unit_p._parent), "实习地点：四川省成都市郫都区")
 
     cell = doc.tables[0].rows[0].cells[0]
     # 模板里“一、实习目的、要求”之后还嵌着一张往届的系统模块划分表，一并清掉

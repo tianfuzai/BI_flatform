@@ -56,7 +56,7 @@ def generate(title: str, question: str = "", author: str = "系统", author_id: 
     """生成一份报告并落库，返回报告记录。"""
     if not author_id:
         raise PermissionError("缺少作者 id，无法生成报告")
-    today = today or date.today()
+    today = today or periods.demo_today()
     overview = metric_service.overview(today)
     trend = metric_service.trend("gmv", 12, today)
     region = metric_service.breakdown("gmv", "region", "current_month", today)
@@ -272,4 +272,5 @@ def export_docx(report: dict) -> str:
     path = config.REPORT_OUT_DIR / f"report_{report['id']}.docx"
     doc.save(path)
     return str(path)
+
 

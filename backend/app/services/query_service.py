@@ -110,7 +110,7 @@ def _to_int(text: str) -> int | None:
 
 def parse_period(question: str, today: date | None = None) -> dict:
     """把中文时间说法落成日期区间。默认本月。"""
-    today = today or date.today()
+    today = today or periods.demo_today()
     q = question
 
     m = re.search(r"(20\d{2})\s*[-年/]\s*(\d{1,2})\s*月?", q)
@@ -554,4 +554,5 @@ def check_llm_sql(sql: str) -> tuple[bool, str, str]:
     if "metric_value" not in lowered:
         return False, safe_sql, "模型 SQL 没有按约定把结果列命名为 metric_value"
     return True, safe_sql, ""
+
 

@@ -27,7 +27,7 @@ def scan(metric_code: str = "gmv", months: int = 12, today: date | None = None) 
         return []
 
     series = _month_series(metric_code, months, today)
-    today = today or date.today()
+    today = today or periods.demo_today()
     current_label = f"{today.year}-{today.month:02d}"
     # 当月还没走完，环比天然偏低，拿它做异常判断容易误报，先剔掉
     if series and series[-1]["month"] == current_label:
@@ -121,3 +121,4 @@ def highlight_text(items: list[dict]) -> str:
     if not items:
         return "近12个月没有检测到明显异常波动。"
     return items[0]["text"]
+

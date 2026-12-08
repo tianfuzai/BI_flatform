@@ -6,9 +6,25 @@
 
 from datetime import date
 
+from backend.app.config import DEMO_DATE
+
+
+def demo_today() -> date:
+    """当前口径日期。
+
+    演示库的数据截止到 2026-11-30，配置里用 BI_DEMO_DATE 把“今天”钉在这天，
+    保证“本月”“近 6 个月”和数据落在同一段时间里；设置成空就用系统日期。
+    """
+    if DEMO_DATE:
+        try:
+            return date.fromisoformat(DEMO_DATE)
+        except ValueError:
+            pass
+    return date.today()
+
 
 def current_month(today: date | None = None) -> tuple[str, str]:
-    today = today or date.today()
+    today = today or demo_today()
     start = date(today.year, today.month, 1)
     end = date(today.year, today.month, today.day)
     return start.isoformat(), end.isoformat()
@@ -28,7 +44,7 @@ def month_range(year: int, month: int) -> tuple[str, str]:
 
 def last_n_months(n: int, today: date | None = None) -> tuple[str, str]:
     """近 n 个月（含本月），返回起止日期。"""
-    today = today or date.today()
+    today = today or demo_today()
     sy, sm = shift_month(today.year, today.month, -(n - 1))
     start = date(sy, sm, 1).isoformat()
     end = date(today.year, today.month, today.day).isoformat()
@@ -36,7 +52,7 @@ def last_n_months(n: int, today: date | None = None) -> tuple[str, str]:
 
 
 def last_n_month_labels(n: int, today: date | None = None) -> list[str]:
-    today = today or date.today()
+    today = today or demo_today()
     labels = []
     for i in range(n - 1, -1, -1):
         y, m = shift_month(today.year, today.month, -i)
@@ -51,7 +67,7 @@ def month_bounds_of_label(label: str) -> tuple[str, str]:
 
 
 def previous_month_bounds(today: date | None = None) -> tuple[str, str]:
-    today = today or date.today()
+    today = today or demo_today()
     y, m = shift_month(today.year, today.month, -1)
     return month_range(y, m)
 
@@ -62,3 +78,4 @@ def same_period_last_year(start: str, end: str) -> tuple[str, str]:
     end_d = date.fromisoformat(end)
     return (start_d.replace(year=start_d.year - 1).isoformat(),
             end_d.replace(year=end_d.year - 1).isoformat())
+
