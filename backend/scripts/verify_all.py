@@ -26,6 +26,34 @@ from backend.app.main import app  # noqa: E402
 
 RESULTS: list[tuple[str, bool, str]] = []
 
+TEMP_USER = "zztmp_user"
+TEMP_METRIC = "zz_tmp"
+TEMP_DEPT = "ZZTMP"
+TEMP_COLUMN = "zz_tmp_col"
+
+
+def purge_temp_records() -> None:
+    """清掉上一次自检可能留下的临时记录，保证脚本可以反复跑。"""
+    from backend.app.config import DB_URL
+
+    if not DB_URL.startswith("sqlite:///"):
+        return
+    path = DB_URL[len("sqlite:///"):]
+    conn = sqlite3.connect(path)
+    for sql in (
+        f"delete from user where username = '{TEMP_USER}'",
+        f"delete from metric where code = '{TEMP_METRIC}'",
+        f"delete from department where code = '{TEMP_DEPT}'",
+        f"delete from data_dictionary where column_name = '{TEMP_COLUMN}'",
+        "delete from faq where question like '自检%'",
+    ):
+        try:
+            conn.execute(sql)
+        except sqlite3.Error:
+            pass
+    conn.commit()
+    conn.close()
+
 
 def check(name: str, ok: bool, detail: str = "") -> None:
     RESULTS.append((name, bool(ok), detail))
@@ -41,6 +69,8 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--voice", default="", help="16k 16bit 单声道 wav，用于语音识别实测")
     args = parser.parse_args()
+
+    purge_temp_records()
 
     admin, analyst, manager = TestClient(app), TestClient(app), TestClient(app)
     check("三种角色登录（admin / analyst / manager）",
@@ -249,6 +279,8 @@ def main() -> int:
           f"明细 {counts['sales_order']}、目标 {counts['sales_target']}、字典 {counts['data_dictionary']}、表 {tables}")
 
     passed = sum(1 for _, ok, _ in RESULTS if ok)
+    # 后台删除对多数对象是软删除（status=0），收尾时把临时记录物理清掉，演示库保持干净
+    purge_temp_records()
     print("-" * 56)
     print(f"共 {len(RESULTS)} 项，通过 {passed} 项，失败 {len(RESULTS) - passed} 项")
     for name, ok, detail in RESULTS:
