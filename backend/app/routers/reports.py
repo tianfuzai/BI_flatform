@@ -1,4 +1,3 @@
-"""报告接口：生成、列表、详情、导出 Word。"""
 
 import re
 from pathlib import Path
@@ -30,18 +29,14 @@ MAX_CONTENT = 100000
 
 
 def _can_edit(report: dict, user: dict) -> bool:
-    """作者本人或管理员可以编辑；其他同事只读。"""
     return user["role"] == "admin" or int(report.get("author_id") or 0) == int(user["id"])
 
 
 def _visible(report: dict, user: dict) -> None:
-    """报告按企业可见，跨企业的报告一律当不存在处理，不暴露别人家的内容。"""
     enterprise_id = user.get("enterprise_id")
     if not enterprise_id:
         raise HTTPException(status_code=403, detail="账号未分配企业，无法查看报告")
     owner_enterprise = report.get("enterprise_id")
-    # 旧数据或后台异常写入可能留下 enterprise_id 为空的报告；这种报告没有合法数据范围，
-    # 不能因为 NULL 为假就放行，否则按 id 就能跨企业读到。
     if not owner_enterprise or int(enterprise_id) != int(owner_enterprise):
         raise HTTPException(status_code=404, detail="报告不存在")
 
@@ -86,7 +81,6 @@ def detail(report_id: int, user: dict = Depends(current_user)):
 @router.put("/{report_id}")
 def update_report(report_id: int, body: UpdateBody, request: Request,
                   user: dict = Depends(current_user)):
-    """编辑报告标题、正文和发布状态；保存前把旧正文留一份版本快照。"""
     report = report_service.get(report_id)
     if not report:
         raise HTTPException(status_code=404, detail="报告不存在")
@@ -110,7 +104,6 @@ def update_report(report_id: int, body: UpdateBody, request: Request,
     if status is not None and status not in VALID_STATUS:
         raise HTTPException(status_code=400, detail="报表状态只能是 draft 或 published")
 
-    # 只有标题或正文真的变了才留版本，单纯改发布状态不该刷出一堆空快照
     if ((title is not None and title != (report.get("title") or ""))
             or (content is not None and content != (report.get("content_md") or ""))):
         report_service.save_revision(report, user)
@@ -148,8 +141,6 @@ def delete(report_id: int, request: Request, user: dict = Depends(current_user))
     if not report:
         raise HTTPException(status_code=404, detail="报告不存在")
     _visible(report, user)
-    # 报告是全公司共享的，但删除只允许作者本人或管理员；作者按不可变的 user id 判断，
-    # 不能按显示名，否则同名或改过显示名就能删别人的报告。
     if user["role"] != "admin" and int(report.get("author_id") or 0) != int(user["id"]):
         raise HTTPException(status_code=403, detail="只能删除自己生成的报告")
     report_service.delete(report_id)

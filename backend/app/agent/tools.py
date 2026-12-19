@@ -1,7 +1,3 @@
-"""Agent 的五个工具。
-
-每个工具只做一件事，输入输出都尽量简单，方便单测和前端展示。
-"""
 
 from ..db import db
 from ..rag.retriever import retriever
@@ -34,7 +30,6 @@ def metric_calc(metric_code: str, start: str | None = None, end: str | None = No
     return {
         "metric": metric["name"],
         "code": metric["code"],
-        # value 保持原始精度，展示交给 display；否则比率指标会被二次换算
         "value": result["value"],
         "display": query_service.format_value(metric, result["value"]),
         "rows": result["rows"],

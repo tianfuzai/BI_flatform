@@ -1,4 +1,3 @@
-"""接口级测试：登录、权限、看板、问数、报告。"""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -65,7 +64,6 @@ def test_report_generate_and_export(client):
 
 
 def test_admin_permission(client):
-    """后台管理只允许管理员访问。"""
     c = TestClient(app)
     c.post("/api/auth/login", json={"username": "analyst", "password": "123456"})
     assert c.get("/api/admin/stats").status_code == 403
@@ -83,7 +81,6 @@ def test_admin_crud(client):
     deleted = client.delete(f"/api/admin/enterprises/{item_id}")
     assert deleted.status_code == 200
 
-    # 接口是软删除（status=0），测试结束把这条记录真正清掉，避免污染演示数据
     db.execute("DELETE FROM enterprise WHERE code = 'ENT_TEST'")
 
 

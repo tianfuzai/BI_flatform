@@ -1,4 +1,3 @@
-"""异常路径与边界回归：登录锁定、令牌、企业范围、外键、超时、导出、审计等。"""
 
 import base64
 import io
@@ -63,7 +62,6 @@ def test_login_lockout_after_five_failures():
             "username": "lock_probe", "password": "wrong"}).status_code == 401
     assert c.post("/api/auth/login", json={
         "username": "lock_probe", "password": "wrong"}).status_code == 429
-    # 清掉内存计数，避免影响别的用例
     from backend.app.routers import auth as auth_router
     auth_router._fails.clear()
 
@@ -160,7 +158,6 @@ def test_query_timeout_returns_readable_error(monkeypatch):
     if db.is_sqlite:
         sql = "SELECT COUNT(*) FROM sales_order a, sales_order b, sales_order c"
     else:
-        # MySQL 会优化大表 COUNT 的交叉连接，用 SLEEP 稳定触发 socket 读超时
         sql = "SELECT SLEEP(2)"
     with pytest.raises(RuntimeError) as exc:
         db.query(sql, readonly=True)

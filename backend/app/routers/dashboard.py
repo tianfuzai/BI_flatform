@@ -1,4 +1,3 @@
-"""看板、指标、趋势、异常、问数历史等查询接口。"""
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
@@ -7,7 +6,7 @@ from ..deps import bind_enterprise, current_user, require_admin
 from ..llm.client import llm
 from ..services import anomaly_service, metric_service, query_service
 from ..agent import registry
-from ..agent import tools as _tools  # noqa: F401
+from ..agent import tools as _tools
 
 router = APIRouter(prefix="/api", tags=["数据与分析"])
 
@@ -29,7 +28,6 @@ def _period(period: str) -> str:
 
 
 def _filters(region: str = "", channel: str = "", category: str = "") -> dict:
-    """看板筛选条件：只接受当前企业库里真实存在的取值。"""
     values = query_service.known_values()
     filters: dict = {}
     for key, value in (("region", region), ("channel", channel), ("category", category)):
@@ -119,7 +117,6 @@ def anomalies(metric_code: str = "gmv", months: int = Query(12, ge=3, le=24),
 
 @router.get("/schema")
 def schema(user: dict = Depends(require_admin)):
-    # 数据字典包含全部表和字段结构，只给管理员看，不向普通分析师暴露元数据
     rows = db.query("SELECT table_name, column_name, data_type, comment FROM data_dictionary ORDER BY id")
     tables: dict[str, list] = {}
     for row in rows:
@@ -131,7 +128,6 @@ def schema(user: dict = Depends(require_admin)):
 
 @router.get("/logs")
 def logs(limit: int = Query(20, ge=1, le=100), user: dict = Depends(require_admin)):
-    # 问数日志里有其他同事的问句，只给管理员看
     return db.query(
         "SELECT question, metric_code, row_count, elapsed_ms, status, created_at"
         " FROM query_log ORDER BY id DESC LIMIT ?", (limit,),
@@ -141,7 +137,6 @@ def logs(limit: int = Query(20, ge=1, le=100), user: dict = Depends(require_admi
 @router.get("/history")
 def history(page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=100),
             scope: str = "mine", user: dict = Depends(current_user)):
-    """问数历史：普通账号只看自己的，管理员可以看全企业提问。"""
     conditions, params = [], []
     if not (scope == "all" and user["role"] == "admin"):
         conditions.append("user_id = ?")

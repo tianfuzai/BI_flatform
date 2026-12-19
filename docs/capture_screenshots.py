@@ -1,8 +1,3 @@
-"""重拍演示截图：先启动 8000 端口服务，再执行本脚本。
-
-用法：.venv\\Scripts\\python.exe docs\\capture_screenshots.py
-输出：docs/screenshots/*.png（会覆盖同名旧图）
-"""
 
 from pathlib import Path
 
@@ -21,7 +16,6 @@ def shot(page, name, wait=700):
 
 def new_page(browser):
     context = browser.new_context(viewport={"width": 1440, "height": 900})
-    # 整页截图时把侧栏从 fixed/sticky 改成普通流，否则长图里侧栏会飘到中间
     context.add_init_script(
         """
         document.addEventListener('DOMContentLoaded', () => {
@@ -47,13 +41,11 @@ def main() -> None:
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome", headless=True)
 
-        # 登录页
         context, page = new_page(browser)
         page.goto(BASE + "/login", wait_until="networkidle")
         shot(page, "login.png")
         context.close()
 
-        # 管理员主流程
         context, page = new_page(browser)
         login(page)
         shot(page, "dashboard.png")
@@ -98,7 +90,6 @@ def main() -> None:
             shot(page, name)
         context.close()
 
-        # 普通账号视角
         context, page = new_page(browser)
         login(page, "analyst")
         shot(page, "dashboard_analyst.png")

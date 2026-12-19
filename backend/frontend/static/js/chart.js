@@ -1,5 +1,5 @@
-/* 一个很小的 SVG 图表渲染器：柱状、折线、饼图。
-   不引 ECharts，是因为答辩机可能连不上外网 CDN，自己画反而稳。 */
+
+
 
 const PALETTE = ["#2f6bff", "#12b886", "#f59f00", "#845ef7", "#f05252", "#20c997", "#adb5bd"];
 
@@ -165,7 +165,7 @@ function renderChart(container, spec, options = {}) {
 }
 
 window.addEventListener("resize", () => {
-  // 窗口变化后重画一次，避免宽度变形；点击回调要一起带上
+  
   if (window.__charts) {
     window.__charts.forEach(({ el, spec, options }) => renderChart(el, spec, options || {}));
   }

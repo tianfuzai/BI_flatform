@@ -1,4 +1,4 @@
-/* 报告页：生成、列表、预览、正文编辑、版本回溯、导出 */
+
 
 let currentReport = null;
 let editing = false;
@@ -31,7 +31,7 @@ function mdToHtml(markdown) {
     flushTable();
 
     if (line.startsWith("# ")) {
-      // 页面标题区已经显示过报告标题，正文里的一级标题不再重复渲染
+      
       return;
     } else if (line.startsWith("## ")) {
       html += `<h3 style="margin:18px 0 8px;">${escapeHtml(line.slice(3))}</h3>`;
@@ -164,7 +164,7 @@ async function togglePublish() {
   await saveReport({ status: next });
 }
 
-/* ---------------- 版本历史 ---------------- */
+
 async function loadRevisions() {
   if (!currentReport) return;
   try {
@@ -247,7 +247,7 @@ async function removeReport(id) {
 document.addEventListener("DOMContentLoaded", () => {
   loadReports();
 
-  // 编辑中切走页面时提示未保存，避免手滑丢掉正文
+  
   window.addEventListener("beforeunload", (event) => {
     if (editing) {
       event.preventDefault();

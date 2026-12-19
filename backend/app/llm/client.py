@@ -1,9 +1,3 @@
-"""大模型客户端（OpenAI 兼容协议）。
-
-不装 openai 包，直接走 urllib，少一个依赖。
-没配 key 或者请求失败都返回 None，上层一律有规则兜底，不会因为模型挂了导致接口 500。
-连续失败达到阈值后暂停一段时间，避免每次问数都白等一个超时。
-"""
 
 import json
 import time
@@ -62,8 +56,6 @@ class LLMClient:
             self.consecutive_failures = 0
             return data["choices"][0]["message"]["content"]
         except Exception:
-            # 外部供应商的异常形状（空 choices、非 JSON、代理 HTML）也一律降级，
-            # 不能把 200 但结构不对的响应变成接口 500。
             self.failures += 1
             self.consecutive_failures += 1
             self.last_failure_at = time.time()

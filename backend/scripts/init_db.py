@@ -1,11 +1,3 @@
-"""初始化数据库：建表 + 灌演示数据。
-
-用法（在项目根目录执行）：
-    python -m backend.scripts.init_db            # 建表并灌数据（已有数据则跳过）
-    python -m backend.scripts.init_db --reset    # 删掉旧库重新来
-
-演示数据是脚本按固定随机种子生成的，每次重建结果一致，方便测试用例对账。
-"""
 
 import random
 import sys
@@ -27,7 +19,6 @@ ENTERPRISE = {
 }
 
 DEPARTMENTS = [
-    # (id, 名称, 编码, 负责人, 区域, 权重)
     (1, "华东事业部", "D01", "陈明", "华东", 0.28),
     (2, "华北事业部", "D02", "李静", "华北", 0.22),
     (3, "华南事业部", "D03", "周涛", "华南", 0.20),
@@ -38,7 +29,6 @@ DEPARTMENTS = [
 CHANNELS = ["直营门店", "电商平台", "经销商", "大客户"]
 
 CATEGORIES = [
-    # (品类, 权重, 单价下限, 单价上限)
     ("家用电器", 0.30, 800, 6000),
     ("数码配件", 0.25, 120, 1500),
     ("家居生活", 0.20, 80, 900),
@@ -54,7 +44,6 @@ PRODUCTS = {
     "食品饮料": ["坚果礼盒", "咖啡豆", "气泡水", "进口牛奶", "茶叶礼盒"],
 }
 
-# 季节系数：1 月年货、6 月 618、11 月双十一
 SEASON = {1: 1.15, 2: 0.80, 3: 0.95, 4: 0.95, 5: 1.00, 6: 1.25,
           7: 0.90, 8: 0.95, 9: 1.00, 10: 1.05, 11: 1.45, 12: 1.20}
 
@@ -209,9 +198,7 @@ def month_list(start: date, end: date) -> list[tuple[int, int]]:
 
 
 def build_orders(today: date) -> tuple[list[tuple], dict]:
-    """生成销售明细。返回订单行和各部门月度实际销售额，用来定目标。"""
     months = month_list(date(2025, 1, 1), date(today.year, today.month, 1))
-    # 每个月订单量：基础量 × 增长 × 季节系数
     weights = []
     for idx, (y, m) in enumerate(months):
         weights.append(SEASON.get(m, 1.0) * (1 + 0.015 * idx))
@@ -228,7 +215,6 @@ def build_orders(today: date) -> tuple[list[tuple], dict]:
         for _ in range(count):
             seq += 1
             day = RNG.randint(1, days_in_month)
-            # 当月最后几天不生成，避免未来日期
             if (y, m) == (today.year, today.month) and day > today.day:
                 day = RNG.randint(1, today.day)
             order_date = date(y, m, day).isoformat()
@@ -248,7 +234,6 @@ def build_orders(today: date) -> tuple[list[tuple], dict]:
             amount = round(unit_price * quantity, 2)
             cost = round(amount * RNG.uniform(0.52, 0.78), 2)
 
-            # 造两个可解释的异常：2026-06 华南冲高、2026-09 华北回落
             if (y, m) == (2026, 6) and region == "华南" and category == "家用电器":
                 amount = round(amount * 1.8, 2)
                 cost = round(cost * 1.2, 2)
@@ -271,7 +256,6 @@ def build_orders(today: date) -> tuple[list[tuple], dict]:
 
 
 def build_targets(dept_actual: dict) -> list[tuple]:
-    """按实际销售额上下浮动 10% 左右生成目标，保证完成率有高有低。"""
     rows = []
     for (dept_id, month), actual in dept_actual.items():
         target = round(actual * RNG.uniform(0.88, 1.12), 2)
@@ -300,19 +284,16 @@ def seed(force_reset: bool = False) -> None:
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     today = date.today()
 
-    # 企业
     db.execute(
         "INSERT INTO enterprise (name, code, industry, contact, status, created_at) VALUES (?,?,?,?,1,?)",
         (ENTERPRISE["name"], ENTERPRISE["code"], ENTERPRISE["industry"], ENTERPRISE["contact"], now),
     )
 
-    # 部门
     db.executemany(
         "INSERT INTO department (enterprise_id, name, code, manager, parent_id, status) VALUES (?,?,?,?,0,1)",
         [(1, d[1], d[2], d[3]) for d in DEPARTMENTS],
     )
 
-    # 用户：admin / analyst / manager，密码统一 123456
     users = [
         ("admin", "系统管理员", "admin", 1, 1),
         ("analyst", "分析师小林", "analyst", 1, 1),
@@ -324,7 +305,6 @@ def seed(force_reset: bool = False) -> None:
         [(u, hash_password("123456"), name, role, ent, dept, now) for u, name, role, ent, dept in users],
     )
 
-    # 数据源
     db.executemany(
         "INSERT INTO datasource (enterprise_id, name, type, host, port, db_name, username, status, description, created_at)"
         " VALUES (?,?,?,?,?,?,?,?,?,?)",
@@ -335,7 +315,6 @@ def seed(force_reset: bool = False) -> None:
         ],
     )
 
-    # 指标
     db.executemany(
         "INSERT INTO metric (code, name, category, expr, table_name, base_where, unit, definition,"
         " formula, caliber, aliases, dims, status, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,1,?)",
@@ -344,13 +323,11 @@ def seed(force_reset: bool = False) -> None:
          for m in METRICS],
     )
 
-    # 数据字典
     db.executemany(
         "INSERT INTO data_dictionary (table_name, column_name, data_type, comment) VALUES (?,?,?,?)",
         DICTIONARY,
     )
 
-    # 销售明细
     print("[data] 正在生成销售明细 ...")
     orders, dept_actual = build_orders(today)
     db.executemany(
@@ -368,7 +345,6 @@ def seed(force_reset: bool = False) -> None:
     )
     print(f"[data] 月度目标 {len(targets)} 条")
 
-    # 字段字典补全到全部 11 张表，并灌入常见问题和口径规则
     from backend.app.rag import knowledge
     knowledge.seed_defaults()
     print("[knowledge] 字段字典、常见问题、业务规则已就绪")

@@ -1,4 +1,3 @@
-"""任务1/3/4 新增能力的回归测试：知识库、筛选、流式问数、报告版本、问数历史。"""
 
 import json
 import wave
@@ -39,7 +38,6 @@ def manager():
     return login("manager")
 
 
-# ---------------- 任务1：知识库 ----------------
 def test_dictionary_covers_all_tables():
     rows = db.query("SELECT DISTINCT table_name FROM data_dictionary")
     tables = {row["table_name"] for row in rows}
@@ -48,7 +46,6 @@ def test_dictionary_covers_all_tables():
 
 
 def test_dictionary_columns_match_real_schema():
-    """字典里的字段名必须真实存在，否则检索到的口径会指向不存在的列。"""
     if not db.is_sqlite:
         pytest.skip("PRAGMA 反射只在 SQLite 下验证，MySQL 侧由建表脚本保证")
     rows = db.query("SELECT table_name, column_name FROM data_dictionary")
@@ -97,7 +94,6 @@ def test_knowledge_rule_crud(admin):
     assert admin.delete(f"/api/admin/knowledge/{item_id}").status_code == 200
 
 
-# ---------------- 任务4：看板筛选 ----------------
 def test_dashboard_periods_and_filters(admin):
     data = admin.get("/api/dashboard?period=last_month").json()
     assert data["period"] == "last_month"
@@ -105,7 +101,6 @@ def test_dashboard_periods_and_filters(admin):
 
     filtered = admin.get("/api/dashboard?period=current_month&region=华东").json()
     assert filtered["filters"] == {"region": "华东"}
-    # 带筛选时不再计算月度目标完成率，避免口径错位
     assert filtered["overview"]["target"]["completion"] is None
 
 
@@ -127,7 +122,6 @@ def test_breakdown_with_filter(admin):
     assert abs(sum(row["share"] for row in data["rows"]) - 100) < 1.5
 
 
-# ---------------- 任务3：Agent 主链路与流式 ----------------
 def test_ask_returns_snippet_and_tools(admin):
     data = admin.post("/api/ask", json={"question": "近6个月销售额趋势"}).json()
     assert data["status"] == "ok"
@@ -182,12 +176,10 @@ def test_llm_sql_gate():
     assert not no_alias
 
 
-# ---------------- 任务4：报告编辑与版本 ----------------
 def test_report_edit_revision_and_permission(analyst, manager, admin):
     created = analyst.post("/api/reports", json={"title": "版本测试报告", "question": ""}).json()
     report_id = created["id"]
     try:
-        # 作者可以改
         updated = analyst.put(f"/api/reports/{report_id}", json={"content_md": "# 标题\n\n改过的正文"})
         assert updated.status_code == 200
         assert "改过的正文" in updated.json()["content_md"]
@@ -197,19 +189,14 @@ def test_report_edit_revision_and_permission(analyst, manager, admin):
         revision = analyst.get(f"/api/reports/{report_id}/revisions/{revisions[0]['id']}").json()
         assert revision["content_md"]
 
-        # 同事只读
         assert manager.put(f"/api/reports/{report_id}", json={"title": "抢改"}).status_code == 403
-        # 空正文拒绝
         assert analyst.put(f"/api/reports/{report_id}", json={"content_md": "   "}).status_code == 400
-        # 非法状态拒绝
         assert analyst.put(f"/api/reports/{report_id}", json={"status": "archived"}).status_code == 400
-        # 管理员可以改
         assert admin.put(f"/api/reports/{report_id}", json={"status": "published"}).status_code == 200
     finally:
         admin.delete(f"/api/reports/{report_id}")
 
 
-# ---------------- 任务4：问数历史 ----------------
 def test_history_scope_and_detail(admin, analyst):
     analyst.post("/api/ask", json={"question": "本月订单数"})
     mine = analyst.get("/api/history?page=1&size=5").json()
@@ -221,7 +208,6 @@ def test_history_scope_and_detail(admin, analyst):
     assert detail["question"]
     assert analyst.get("/api/history?scope=all").json()["scope"] == "all"
 
-    # 普通账号不能读别人的记录：直接取一条其他用户的日志来试
     other = db.query_one(
         "SELECT ql.id FROM query_log ql JOIN user u ON u.id = ql.user_id WHERE u.username <> 'analyst' LIMIT 1"
     )
@@ -236,7 +222,6 @@ def test_history_pagination_bounds(admin):
     assert admin.get("/api/history?size=101").status_code == 422
 
 
-# ---------------- 任务3：本地语音识别 ----------------
 VOICE_WAV = Path(__file__).parent / "fixtures" / "voice_cn.wav"
 
 
@@ -255,11 +240,8 @@ def test_voice_status_shape(admin):
 
 
 def test_voice_rejects_bad_payload(admin):
-    # 空录音
     assert admin.post("/api/ask/voice", content=b"").status_code == 400
-    # 采样率不对，前端必须统一重采样到 16k
     assert admin.post("/api/ask/voice?sample_rate=8000", content=b"\x00" * 32000).status_code == 400
-    # 超过 60 秒上限，直接 413，不白跑一次识别
     too_long = b"\x00" * (asr_service.MAX_BYTES + 2)
     assert admin.post("/api/ask/voice", content=too_long).status_code == 413
 

@@ -1,13 +1,3 @@
-"""知识库维护：字段字典、常见问题、业务规则统一落在库里。
-
-任务书要求“指标与数据字典知识库”，这里把三类内容都做成可维护的表：
-- data_dictionary：11 张表的字段说明，后台可增删改，检索器直接读；
-- faq：常见分析问题，推荐问题从库里取，不再写死在页面；
-- knowledge_rule：业务口径规则，改了不用重启。
-
-旧库升级靠 ensure_schema() 和 seed_defaults()，两者都是幂等的，
-服务启动时跑一次，已有数据不会重复插入。
-"""
 
 from datetime import datetime
 
@@ -36,7 +26,6 @@ DEFAULT_FAQ = [
     ("销量最高的品类是哪个", "units", "结构分析"),
 ]
 
-# 覆盖 schema.sql 里全部 11 张表；已有条目按 (table_name, column_name) 去重
 EXTRA_DICTIONARY = [
     ("enterprise", "id", "INTEGER", "企业主键，多租户隔离的最外层编号"),
     ("enterprise", "name", "TEXT", "企业名称，后台和报表里展示"),
@@ -213,16 +202,14 @@ MYSQL_DDL = [
 
 
 def ensure_schema() -> None:
-    """建三张知识库表和报告版本表；旧库启动时自动补齐。"""
     for ddl in (SQLITE_DDL if db.is_sqlite else MYSQL_DDL):
         try:
             db.execute(ddl)
-        except Exception as exc:  # 建表失败不能挡住服务启动，但要留痕
+        except Exception as exc:
             print(f"[knowledge] 建表失败：{exc}")
 
 
 def seed_defaults() -> None:
-    """补全字段字典、常见问题和业务规则，已有条目跳过。"""
     ensure_schema()
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
@@ -263,7 +250,6 @@ def list_faq(limit: int = 12) -> list[dict]:
 
 
 def bump_faq(question: str) -> None:
-    """问句和常见问题完全一致时累加热度，用于“热门问题”排序。"""
     try:
         db.execute("UPDATE faq SET hit_count = hit_count + 1 WHERE question = ? AND status = 1", (question,))
     except Exception:

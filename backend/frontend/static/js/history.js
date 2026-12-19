@@ -1,4 +1,4 @@
-/* 问数历史页：分页列表、全企业范围（管理员）、详情和再问一次 */
+
 
 let historyState = { page: 1, size: 20, total: 0, scope: "mine" };
 

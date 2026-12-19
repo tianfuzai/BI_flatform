@@ -1,8 +1,3 @@
-"""生成答辩PPT。
-
-模板里的版式（深蓝标题条 + 白底 + 章节页）沿用，但内容、截图、成员信息全部重写，
-避免残留往届同学的照片和学号。
-"""
 
 from pathlib import Path
 
@@ -141,7 +136,6 @@ def build():
     prs.slide_width = Inches(W)
     prs.slide_height = Inches(H)
 
-    # 1 封面
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     rect(slide, 0, 0, W, H, fill=NAVY)
     rect(slide, 0, 0, 0.28, H, fill=RGBColor(0xC9, 0xA2, 0x27))
@@ -159,7 +153,6 @@ def build():
     textbox(slide, 9.35, 4.55, 3.2, 0.9, ["一句话问数据", "一屏看经营", "一键出报告"],
             size=15, color=RGBColor(0xB4, 0xC6, 0xE7), align=PP_ALIGN.RIGHT, spacing=1.5)
 
-    # 2 目录
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     rect(slide, 0, 0, 4.6, H, fill=NAVY)
     textbox(slide, 0.75, 2.55, 3.2, 0.8, "目录", size=40, bold=True, color=WHITE)
@@ -174,7 +167,6 @@ def build():
             rect(slide, 5.5, y + 0.82, 6.9, 0.012, fill=RGBColor(0xD8, 0xDD, 0xE6))
     footer(slide, 2)
 
-    # 3 背景与目标
     slide = content_slide(prs, 3, "项目背景与目标", "Background & Goals")
     textbox(slide, 0.55, 1.45, 5.6, 0.4, "业务侧的问题", size=14, bold=True, color=RED)
     bullets(slide, 0.55, 2.05, 5.9, [
@@ -193,7 +185,6 @@ def build():
     shape_text(band, "目标：覆盖任务书的五个任务，并且在一台普通笔记本上、断网也能完整演示",
                size=13, color=NAVY, align=PP_ALIGN.CENTER)
 
-    # 4 演示-看板
     slide = content_slide(prs, 4, "系统演示：数据看板", "Dashboard")
     slide.shapes.add_picture(str(SHOT / "dashboard.png"), Inches(0.55), Inches(1.42), height=Inches(5.35))
     bullets(slide, 7.55, 1.75, 5.3, [
@@ -202,7 +193,6 @@ def build():
         ("三层归因", "整体差异拆到地区，再拆到渠道，最后给出可执行的结论"),
     ], size=14, gap=1.85)
 
-    # 5 演示-问数
     slide = content_slide(prs, 5, "系统演示：智能问数", "Ask in Natural Language")
     slide.shapes.add_picture(str(SHOT / "ask.png"), Inches(0.55), Inches(1.42), height=Inches(5.35))
     steps = ["① 解析时间与实体", "② 检索指标口径", "③ 生成受控 SQL", "④ 双闸门校验", "⑤ 执行与计算", "⑥ 归因与解释"]
@@ -214,7 +204,6 @@ def build():
             "结果 = 数值 + 图表 + 口径解释 + 可复查的 SQL，过程逐步推送",
             size=11, color=GREY, spacing=1.15)
 
-    # 6 演示-报告与后台
     slide = content_slide(prs, 6, "系统演示：报告与后台", "Report & Admin")
     slide.shapes.add_picture(str(SHOT / "report_editor.png"), Inches(0.55), Inches(1.40), height=Inches(5.45))
     slide.shapes.add_picture(str(SHOT / "admin.png"), Inches(4.55), Inches(1.40), width=Inches(4.75))
@@ -227,7 +216,6 @@ def build():
         ("登录 → 看板 → 问数 → 报告 → 后台，一条线走完", {"size": 11, "color": GREY}),
     ], spacing=1.25)
 
-    # 7 任务完成情况
     slide = content_slide(prs, 7, "任务书五个任务完成情况", "Task Coverage")
     rows = [
         ("任务一", "指标与字段字典知识库", "105 条字段、指标口径与常见问法入库，问数按库取数", "已完成"),
@@ -253,7 +241,6 @@ def build():
             "五个任务全部实现并在演示库上逐条验证，对应《软件需求规约》FR-01 至 FR-24",
             size=10, color=GREY)
 
-    # 8 技术架构
     slide = content_slide(prs, 8, "技术架构", "Architecture")
     layers = [
         ("表现层", "Jinja2 模板 ＋ 原生 JavaScript ＋ 自绘 SVG 图表，不依赖 Node 与外网 CDN", NAVY),
@@ -278,7 +265,6 @@ def build():
         shape_text(tag, head, size=12, bold=True)
         textbox(slide, 9.45, y + 0.5, 3.35, 0.9, body, size=10.5, color=GREY, spacing=1.25)
 
-    # 9 关键实现一：知识库与 SQL 安全
     slide = content_slide(prs, 9, "关键实现：指标知识库与 SQL 双闸门", "Knowledge Base & SQL Guard")
     textbox(slide, 0.55, 1.4, 5.9, 0.4, "指标与字段字典知识库", size=15, bold=True, color=NAVY)
     bullets(slide, 0.55, 1.95, 5.9, [
@@ -302,7 +288,6 @@ def build():
             "模型生成的 SQL 一律当成不可信输入处理，校验不过就返回明确错误，不执行",
             size=11, color=RED, spacing=1.2)
 
-    # 10 Agent 与流式
     slide = content_slide(prs, 10, "关键实现：Agent 工具链与流式返回", "Agent & Streaming")
     flow = ["检索口径", "生成 SQL", "执行查询", "指标计算", "异常归因", "报告片段"]
     for index, name in enumerate(flow):
@@ -326,7 +311,6 @@ def build():
     shape_text(band, "为什么不用现成框架：链路固定、要能看到每一步的中间结果，普通函数编排更好调试",
                size=11, color=NAVY)
 
-    # 11 离线语音
     slide = content_slide(prs, 11, "关键实现：断网也能用的语音问数", "Offline Voice")
     textbox(slide, 0.55, 1.4, 6.0, 0.4, "问题", size=15, bold=True, color=RED)
     textbox(slide, 0.55, 1.85, 5.95, 1.2,
@@ -354,7 +338,6 @@ def build():
             "模型文件约 65MB，随源码包一起交付，不进版本库；漏带模型是现场最容易踩的坑，已写进启动说明。",
             size=10.5, color=GREY, spacing=1.2)
 
-    # 12 数据库
     slide = content_slide(prs, 12, "数据库设计与双库验证", "Database")
     groups = [
         ("组织与权限", "enterprise、department、user"),
@@ -378,7 +361,6 @@ def build():
             "同一套 DAO 层，改一个环境变量即可在 SQLite 与 MySQL 之间切换",
             size=10.5, color=GREY, spacing=1.2)
 
-    # 13 测试
     kpi(prs, 13, "测试与质量", "Quality", [
         ("144", "SQLite 全量通过", "接口、查询、权限、加固、语音与页面端到端"),
         ("136 / 1", "MySQL 通过 / 跳过", "跳过的 1 条是需要浏览器驱动的端到端用例，非功能问题"),
@@ -386,7 +368,6 @@ def build():
         ("12", "缺陷全部关闭", "越权、会话失效、大小写绕过、超时卡死等均有回测"),
     ])
 
-    # 14 难点
     slide = content_slide(prs, 14, "三个难点与应对", "Challenges")
     items = [
         ("模型写的 SQL 不能直接执行", "在模型和数据库之间加两道闸门：只允许单条 SELECT，表字段必须命中白名单，通过后自动注入企业条件。校验失败返回明确错误，不执行。"),
@@ -400,7 +381,6 @@ def build():
         textbox(slide, 1.65, y + 0.02, 10.9, 0.4, head, size=16, bold=True, color=NAVY)
         textbox(slide, 1.65, y + 0.45, 10.9, 0.95, body, size=11.5, color=GREY, spacing=1.3)
 
-    # 15 团队分工
     slide = content_slide(prs, 15, "团队分工", "Team")
     members = [
         ("刘泽廷", "组长 兼 配置管理", "架构与接口定义；问数主链路与双闸门校验；Agent 编排与流式；三层归因；集成联调；Git 与打包；文档统稿（14 人日）"),
@@ -419,7 +399,6 @@ def build():
         textbox(slide, left + 0.3, top + 0.72, 5.4, 0.35, role, size=12, color=BLUE, bold=True)
         textbox(slide, left + 0.3, top + 1.12, 5.4, 1.0, work, size=11, color=GREY, spacing=1.25)
 
-    # 16 结束
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     rect(slide, 0, 0, W, H, fill=NAVY)
     rect(slide, 0, 0, 0.28, H, fill=RGBColor(0xC9, 0xA2, 0x27))

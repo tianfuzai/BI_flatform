@@ -1,4 +1,3 @@
-"""生成《01 配置管理计划书》和《03 项目开发计划》。"""
 
 import sys
 from pathlib import Path

@@ -1,8 +1,3 @@
-"""图表配置生成。
-
-后端只输出"图表类型 + 类目 + 数值"，具体怎么画交给前端 SVG 渲染器，
-这样后端不用管 ECharts 的细节，前端也不依赖外网 CDN。
-"""
 
 DIMENSION_TYPE = {
     "month": "line",
@@ -18,7 +13,7 @@ def _value(metric: dict, raw) -> float:
     if metric["unit"] == "%":
         return round(raw * 100, 2)
     if metric["unit"] == "元":
-        return round(raw / 10000, 2)   # 图表统一用万元，轴标签更好看
+        return round(raw / 10000, 2)
     return round(raw, 2)
 
 
@@ -28,7 +23,6 @@ def build_spec(metric: dict, rows: list[dict], dimension: str | None, title: str
         return value_card(metric, value, title or metric["name"])
 
     if dimension == "month":
-        # 趋势图按时间正序，SQL 已经是 ASC
         categories = [r["dim_value"] for r in rows]
         values = [_value(metric, r["metric_value"]) for r in rows]
         return {
@@ -61,7 +55,6 @@ def build_spec(metric: dict, rows: list[dict], dimension: str | None, title: str
 
 
 def value_card(metric: dict, value, label: str = "") -> dict:
-    """没有维度时用一个大数字卡片展示。"""
     display = round(float(value or 0), 2)
     unit = metric["unit"]
     if unit == "元":

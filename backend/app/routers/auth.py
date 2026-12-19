@@ -1,4 +1,3 @@
-"""登录与登出接口。"""
 
 import time
 
@@ -13,17 +12,14 @@ from ..security import create_token, verify_password
 
 router = APIRouter(prefix="/api/auth", tags=["认证"])
 
-# 简单的登录失败计数：同一个 IP + 用户名连续失败 5 次，锁 60 秒
 MAX_FAILS = 5
 LOCK_SECONDS = 60
-# 内存表只做过期和上限淘汰，绝不再整表清空，避免用噪声 key 把锁定记录冲掉
 MAX_FAIL_ENTRIES = 10000
 _fails: dict[str, tuple[int, float]] = {}
 
 
 def _fail_key(request: Request, username: str) -> str:
     ip = request.client.host if request.client else "-"
-    # MySQL 的 username 比较不区分大小写，失败计数也必须先归一，否则换个大小写就能绕过锁定
     return f"{ip}::{username.strip().casefold()}"
 
 
@@ -43,7 +39,6 @@ def _check_lock(key: str) -> None:
     if count >= MAX_FAILS:
         if now - locked_at < LOCK_SECONDS:
             raise HTTPException(status_code=429, detail="登录失败次数过多，请 1 分钟后再试")
-        # 锁定期自然结束，重新给满 5 次机会，而不是第 6 次错一次又锁 60 秒
         _fails.pop(key, None)
 
 

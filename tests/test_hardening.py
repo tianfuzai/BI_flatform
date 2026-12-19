@@ -1,4 +1,3 @@
-"""安全加固专项测试：会话吊销、审计、限流、CSRF、文件清理、只读授权。"""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -27,7 +26,6 @@ def test_session_revoked_after_password_reset(admin_client):
 
     reset = admin_client.put(f"/api/admin/users/{uid}", json={"password": "newpass123"})
     assert reset.status_code == 200
-    # 旧会话版本对不上，立刻失效
     assert victim.get("/api/auth/me").status_code == 401
 
     old = TestClient(app)

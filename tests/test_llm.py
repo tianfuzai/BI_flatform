@@ -1,4 +1,3 @@
-"""大模型客户端测试：用本地假 OpenAI 服务覆盖成功、失败、超时和冷却。"""
 
 import json
 import threading
@@ -15,7 +14,7 @@ from backend.app.services import query_service
 class _Handler(BaseHTTPRequestHandler):
     mode = "ok"
 
-    def do_POST(self):  # noqa: N802
+    def do_POST(self):
         length = int(self.headers.get("content-length") or 0)
         self.rfile.read(length)
         if self.mode == "slow":
@@ -116,7 +115,7 @@ def test_llm_cooldown_skips_calls(fake_llm):
     assert llm.cooling is True
     count = llm.calls
     assert llm.chat("system", "user") is None
-    assert llm.calls == count  # 冷却期间不再发请求
+    assert llm.calls == count
 
 
 def test_llm_recovers_after_cooldown(fake_llm):

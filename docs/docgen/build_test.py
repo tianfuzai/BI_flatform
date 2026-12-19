@@ -1,4 +1,3 @@
-"""生成《07 测试用例》和《08 测试日志》。"""
 
 import sys
 from pathlib import Path
@@ -237,11 +236,9 @@ DEFECTS = [
 def build_log():
     doc = open_template("6.测试计划")
     fill_cover(doc, "测试日志", "008")
-    # 页眉里“项目名+测试计划”连在一起，长度判断换不掉，这里单独纠正
     _replace_all_text(doc, "测试计划", "测试日志")
     clear_all(doc)
 
-    # 这份模板没有 Heading 样式，标题改用加粗段落自己搭
     def sec(text, size=13):
         para = doc.add_paragraph()
         fmt = para.paragraph_format
@@ -285,7 +282,6 @@ def build_log():
     sec("二、缺陷记录")
     for index, (target, owner, rows) in enumerate(DEFECTS, start=1):
         if index == 2:
-            # 2.2 原来会被分页切断，表头留在上一页、数据跑到下一页，这里强制换页
             doc.add_page_break()
         subsec(f"2.{index} {target}")
         table(doc, ["测试对象", target, "编程人员", owner, "所属项目", PROJECT],

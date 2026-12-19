@@ -1,4 +1,4 @@
-/* 数据看板：筛选、图表联动、图表详情、异常归因和最近问数 */
+
 
 window.__charts = [];
 const dashState = {

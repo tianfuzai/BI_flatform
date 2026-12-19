@@ -1,4 +1,3 @@
-"""生成《09 项目例会纪要》和《10 项目开发总结报告》。"""
 
 import sys
 from pathlib import Path

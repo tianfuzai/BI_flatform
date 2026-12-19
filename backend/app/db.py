@@ -1,8 +1,3 @@
-"""数据库访问层。
-
-设计上只暴露 query / execute / executemany 三个方法，上层服务不直接碰驱动，
-换库的时候只改这一个文件。开发期用 SQLite，答辩前把 BI_DB_URL 换成 MySQL 即可。
-"""
 
 import sqlite3
 import time
@@ -12,7 +7,6 @@ from urllib.parse import urlparse
 
 from . import config
 
-# 只读连接上额外挂一道数据库级授权：只允许 SELECT 和读白名单表，挡在校验器之后
 _ALLOWED_READ_TABLES = {"sales_order", "sales_target", "department", "enterprise"}
 _DENIED_FUNCTIONS = {"load_extension", "readfile", "writefile"}
 
@@ -39,7 +33,6 @@ class Database:
         if self.is_sqlite:
             self.path = Path(self.url[len("sqlite:///"):])
         else:
-            # mysql+pymysql://user:pass@host:port/db
             raw = self.url.replace("mysql+pymysql://", "mysql://")
             parsed = urlparse(raw)
             self._mysql = {
@@ -51,14 +44,12 @@ class Database:
                 "charset": "utf8mb4",
             }
 
-    # ---------- 连接 ----------
     def exists(self) -> bool:
         if self.is_sqlite:
             return bool(self.path and self.path.exists())
         return True
 
     def ping(self) -> bool:
-        """健康检查用：MySQL 的 exists() 只表示“配置存在”，必须真查一次 SELECT 1。"""
         if self.is_sqlite:
             return self.exists()
         try:
@@ -69,13 +60,11 @@ class Database:
 
     @contextmanager
     def connection(self, readonly: bool = False):
-        """yield 一个连接。readonly=True 时 SQLite 用只读模式打开。"""
         if self.is_sqlite:
             if readonly:
                 uri = f"file:{self.path.as_posix()}?mode=ro"
                 conn = sqlite3.connect(uri, uri=True, check_same_thread=False, timeout=10)
                 conn.execute("PRAGMA foreign_keys = ON")
-                # 只读查询加超时：写库（初始化灌数据）不受影响
                 deadline = time.time() + config.QUERY_TIMEOUT
                 conn.set_progress_handler(
                     lambda: 1 if time.time() > deadline else 0, 1000
@@ -88,7 +77,6 @@ class Database:
         else:
             import pymysql
 
-            # 只读业务查询也加 socket 读超时，长查询不会把连接一直占住
             timeout = config.QUERY_TIMEOUT if readonly else 15
             conn = pymysql.connect(
                 cursorclass=pymysql.cursors.DictCursor, autocommit=True,
@@ -101,12 +89,10 @@ class Database:
             conn.close()
 
     def _adapt(self, sql: str) -> str:
-        """上层统一写 ? 占位符，MySQL 这边换成 %s。"""
         if self.is_sqlite:
             return sql
         return sql.replace("?", "%s")
 
-    # ---------- 查询 ----------
     def query(self, sql: str, params: tuple | list = (), readonly: bool = False) -> list[dict]:
         with self.connection(readonly=readonly) as conn:
             cursor = conn.cursor()
@@ -134,7 +120,6 @@ class Database:
         rows = self.query(sql, params, readonly=readonly)
         return rows[0] if rows else None
 
-    # ---------- 写入 ----------
     def execute(self, sql: str, params: tuple | list = ()) -> int:
         with self.connection() as conn:
             cursor = conn.cursor()
@@ -158,9 +143,7 @@ class Database:
             return None
         return list(rows[0].values())[0]
 
-    # ---------- 方言差异 ----------
     def month_expr(self, column: str) -> str:
-        """把日期列截成 YYYY-MM，SQLite 和 MySQL 的写法不一样。"""
         if self.is_sqlite:
             return f"substr({column}, 1, 7)"
         return f"DATE_FORMAT({column}, '%%Y-%%m')"

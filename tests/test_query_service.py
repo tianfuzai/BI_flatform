@@ -1,8 +1,3 @@
-"""问数解析与 SQL 生成的测试。
-
-除了逐条断言，还会跑一遍 golden_questions.json 里的标准问题，
-这批复现集同时也是《测试用例》文档的素材。
-"""
 
 import json
 from pathlib import Path
@@ -57,7 +52,6 @@ def test_dimension_detection():
     assert query_service.parse_dimension("各区域的销售额排名") == "region"
     assert query_service.parse_dimension("近6个月销售额趋势") == "month"
     assert query_service.parse_dimension("各部门的订单量") == "department"
-    # 具体值出现时按筛选处理，不当维度
     assert query_service.parse_dimension("华东区域的销售额") is None
 
 
@@ -105,5 +99,5 @@ def test_golden_questions(case, today):
     assert ok, reason
     expected_params = len(intent.filters) + (1 if intent.start else 0) + (1 if intent.end else 0)
     if intent.metric["table_name"] in ("sales_order", "sales_target"):
-        expected_params += 1  # 企业范围条件
+        expected_params += 1
     assert len(params) == expected_params

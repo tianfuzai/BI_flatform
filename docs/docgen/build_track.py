@@ -1,8 +1,3 @@
-"""生成《11 项目问题跟踪表》和《12 项目组成员分工》。
-
-模板是 Excel 里拼的合并单元格，字段位置随版本变，直接在上面填值排版容易错位，
-这里按模板的字段和列顺序重新画一张干净的表格。
-"""
 
 from pathlib import Path
 
@@ -106,7 +101,6 @@ def build_issues():
     title.alignment = CENTER
     ws.row_dimensions[1].height = 34
 
-    # 头部信息用整行文本，避免合并单元格错位
     ws.merge_cells(start_row=2, start_column=1, end_row=2, end_column=cols)
     cell = ws.cell(row=2, column=1,
                    value=f"项目名称：{PROJECT}　　项目编号：BI2026SR　　项目经理：刘泽廷")

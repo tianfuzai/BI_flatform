@@ -1,4 +1,3 @@
-"""生成《05 系统构架设计说明书》。"""
 
 import sys
 from pathlib import Path

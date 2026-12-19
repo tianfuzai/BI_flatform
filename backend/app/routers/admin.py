@@ -1,9 +1,3 @@
-"""后台管理接口。
-
-九类业务对象（企业、部门、数据源、指标、字段字典、常见问题、口径规则、报表、用户）
-加只读的审计日志，共用一套通用的增删改查，字段白名单写死在 RESOURCES 里，
-避免前端随便传个字段名就能改表结构。
-"""
 
 import sqlite3
 from datetime import datetime
@@ -18,14 +12,12 @@ from ..services import query_service, report_service
 
 router = APIRouter(prefix="/api/admin", tags=["后台管理"])
 
-# 数值字段直接转 int，枚举字段只接受固定取值，文本字段统一截断长度
 INT_FIELDS = {"status", "port", "enterprise_id", "department_id", "parent_id"}
 ENUM_FIELDS = {
     "role": {"admin", "analyst", "manager"},
     "type": {"sqlite", "mysql", "api"},
 }
 REPORT_STATUS = {"draft", "published"}
-# 这些字段在表里是 NOT NULL，传入空值不能当成“清空”，必须直接拒绝
 NON_NULL_FIELDS = {"status", "enterprise_id", "parent_id"}
 TEXT_LIMITS = {
     "name": 80, "code": 40, "title": 60, "username": 32, "display_name": 40,
@@ -40,7 +32,6 @@ MAX_TEXT_DEFAULT = 200
 
 
 def _keyword(text: str) -> str:
-    """去掉 LIKE 通配符，避免搜 % 就把整张表捞出来。"""
     return text.strip().replace("%", "").replace("_", "")
 
 RESOURCES = {
@@ -157,7 +148,6 @@ def _check_department(enterprise_id: int, department_id: int | None) -> None:
 
 
 def _clean_payload(conf: dict, payload: dict) -> dict:
-    """只保留字段白名单里的字段，并且做类型和长度校验。"""
     data: dict = {}
     for key, value in payload.items():
         if key not in conf["fields"]:
@@ -182,7 +172,6 @@ def _clean_payload(conf: dict, payload: dict) -> dict:
             if key == "port" and not (0 <= number <= 65535):
                 raise HTTPException(status_code=400, detail="端口必须在 0 到 65535 之间")
             if key in ("enterprise_id", "department_id") and number <= 0:
-                # 部门可以为空，但传了正整数才允许写库
                 if key == "department_id" and number == 0:
                     data[key] = None
                     continue
@@ -212,7 +201,6 @@ def _require_row(conf: dict, item_id: int) -> None:
 
 def _guard_admin_account(item_id: int, actor_id: int, new_status: int | None = None,
                          new_role: str | None = None) -> None:
-    """不能停用/降级自己，也不能把最后一个管理员弄掉，否则后台就进不去了。"""
     row = db.query_one("SELECT role, status FROM user WHERE id = ?", (item_id,))
     if not row:
         return
@@ -248,7 +236,6 @@ def list_items(resource: str, q: str = "", page: int = Query(1, ge=1), size: int
     conf = _conf(resource)
     conditions, params = [], []
 
-    # 列表默认只显示启用状态的数据，停用的记录仍留在库里可追溯
     if conf.get("status_filter", True):
         conditions.append("status = 1")
     if q.strip() and conf["search"]:
@@ -270,7 +257,6 @@ def list_items(resource: str, q: str = "", page: int = Query(1, ge=1), size: int
 
 
 def _write(sql: str, values: list) -> int:
-    """写库统一入口：唯一键/外键冲突转 409，NOT NULL 等输入问题转 400。"""
     try:
         return db.execute(sql, values)
     except Exception as exc:
@@ -295,7 +281,6 @@ def create(resource: str, payload: dict = Body(...), request: Request = None,
     data = _clean_payload(conf, payload)
 
     if conf["table"] == "report":
-        # 后台新增报表也必须带企业和作者，否则会落成“全局报告”
         data["enterprise_id"] = user.get("enterprise_id")
         if not data["enterprise_id"]:
             raise HTTPException(status_code=400, detail="当前管理员未分配企业，不能创建报表")
@@ -305,7 +290,6 @@ def create(resource: str, payload: dict = Body(...), request: Request = None,
         data.setdefault("content_md", "")
 
     if conf["table"] == "user":
-        # 用户必须落在某个企业下，否则数据范围会退化成全量可见
         data["enterprise_id"] = data.get("enterprise_id") or user.get("enterprise_id")
         if not data["enterprise_id"]:
             raise HTTPException(status_code=400, detail="用户必须指定所属企业")
@@ -379,7 +363,6 @@ def update(resource: str, item_id: int, payload: dict = Body(...), request: Requ
         raise HTTPException(status_code=403, detail="该对象只允许查看")
     data = _clean_payload(conf, payload)
 
-    # 用户支持重置密码：哈希换掉的同时把会话版本加一，旧 cookie 立即失效
     if conf.get("has_password") and payload.get("password"):
         password = str(payload.get("password") or "")
         if len(password) < 6:
@@ -457,7 +440,6 @@ def remove(resource: str, item_id: int, request: Request = None,
 
     try:
         if conf["table"] == "report":
-            # 后台删除报告也必须走带文件清理的服务，不能只删库留下孤儿 docx
             report_service.delete(item_id)
         elif conf.get("hard_delete"):
             db.execute(f"DELETE FROM {conf['table']} WHERE id = ?", (item_id,))

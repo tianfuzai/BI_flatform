@@ -1,8 +1,3 @@
-"""轻量检索器。
-
-没上向量库：语料规模只有几十条，用字符二元组 + TF-IDF 余弦相似度就够，
-好处是不用下载 embedding 模型、离线能跑，答辩机上也不会因为网络挂掉。
-"""
 
 import math
 import re
@@ -16,7 +11,6 @@ _CHAR_RE = re.compile(r"[\u4e00-\u9fa5]")
 
 
 def tokenize(text: str) -> list[str]:
-    """英文按词切，中文按单字 + 二元组切，覆盖面比单纯分词更稳。"""
     text = (text or "").lower()
     tokens = _WORD_RE.findall(text)
     chars = _CHAR_RE.findall(text)

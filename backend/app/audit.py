@@ -1,7 +1,3 @@
-"""操作审计。
-
-后台的增删改、登录成功/失败都往 audit_log 里记一条，出错不影响主流程。
-"""
 
 from datetime import datetime
 
@@ -19,5 +15,4 @@ def record(action: str, user: dict | None = None, resource: str = "", item_id: i
              datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
         )
     except Exception:
-        # 审计是旁路，写失败不影响业务
         pass

@@ -1,8 +1,3 @@
-"""报告生成与 Word 导出。
-
-报告内容先拼成 Markdown 存库（方便前端预览），导出时再按行解析成 docx，
-标题、表格、要点都能保留，答辩时可以直接打印。
-"""
 
 from datetime import date, datetime
 
@@ -37,8 +32,6 @@ def _conclusion(overview: dict, anomalies: list[dict], region: dict, today: date
     else:
         text += "近 12 个月未发现明显异常。"
 
-    # 结论与建议分两段用两套提示词：REPORT_SYSTEM 写结论，SUGGESTION_SYSTEM 写行动建议。
-    # 无 key 时各回退到规则文字，保证离线演示也有完整结论。
     if llm.available:
         prompt = (
             f"本期概览：{overview['cards']}\n目标：{overview['target']}\n"
@@ -54,7 +47,6 @@ def _conclusion(overview: dict, anomalies: list[dict], region: dict, today: date
 
 
 def _suggestions(overview: dict, anomalies: list[dict], region: dict) -> str:
-    """分析建议：默认规则兜底；配了 key 时用 SUGGESTION_SYSTEM 生成可落地的行动项。"""
     cards = {c["code"]: c for c in overview["cards"]}
     top_region = region["rows"][0] if region.get("rows") else None
     rule = []
@@ -82,7 +74,6 @@ def _suggestions(overview: dict, anomalies: list[dict], region: dict) -> str:
 
 def generate(title: str, question: str = "", author: str = "系统", author_id: int | None = None,
              today: date | None = None) -> dict:
-    """生成一份报告并落库，返回报告记录。"""
     if not author_id:
         raise PermissionError("缺少作者 id，无法生成报告")
     today = today or periods.demo_today()
@@ -170,7 +161,6 @@ def get(report_id: int) -> dict | None:
 
 
 def save_revision(report: dict, editor: dict) -> int:
-    """编辑前把旧正文存一份快照，误改可以回滚。"""
     return db.execute(
         "INSERT INTO report_revision (report_id, content_md, editor_id, editor, created_at)"
         " VALUES (?,?,?,?,?)",
@@ -225,14 +215,12 @@ def list_reports(limit: int = 50, enterprise_id: int | None = None) -> list[dict
 
 def delete(report_id: int) -> None:
     db.execute("DELETE FROM report WHERE id = ?", (report_id,))
-    # 库里删了，导出的 docx 也一起清掉，避免 reports_out 越积越多
     try:
         (config.REPORT_OUT_DIR / f"report_{report_id}.docx").unlink(missing_ok=True)
     except OSError:
         pass
 
 
-# ---------------- 导出 ----------------
 def _set_font(run, size=10.5, bold=False):
     run.font.name = "宋体"
     run._element.rPr.rFonts.set(qn("w:eastAsia"), "宋体")

@@ -1,8 +1,3 @@
-"""自然语言问数的核心链路：问题 -> 指标 -> 时间/维度/筛选 -> SQL -> 结果 -> 解释。
-
-这里刻意不做成"让模型自由写 SQL"，而是模板生成 + 校验器兜底：
-模型只负责在指标和口径上做理解，SQL 结构始终可控，演示时不容易翻车。
-"""
 
 import re
 import time
@@ -58,7 +53,6 @@ SUGGESTED_QUESTIONS = [
 
 
 def suggested_questions(limit: int = 12) -> list[str]:
-    """推荐问题从 faq 表取；表空或不可用时退回内置列表。"""
     items = knowledge.list_faq(limit)
     if items:
         return [item["question"] for item in items]
@@ -66,15 +60,13 @@ def suggested_questions(limit: int = 12) -> list[str]:
 
 _metric_cache: list[dict] = []
 _value_cache: dict[str, dict[str, list[str]]] = {}
-# 问答时间范围的上限：和趋势接口保持一致的 24 个月，避免“近999999个月”把服务拖死
 MAX_QUESTION_MONTHS = 24
 
 
 class InvalidQuestionError(ValueError):
-    """问题本身不合法，比如 13 月、0 个月或超大月份数；路由层转成 400。"""
+    pass
 
 
-# ---------------- 指标 ----------------
 def load_metrics(force: bool = False) -> list[dict]:
     global _metric_cache
     if force or not _metric_cache:
@@ -83,7 +75,6 @@ def load_metrics(force: bool = False) -> list[dict]:
 
 
 def reload_cache() -> None:
-    """后台改了指标或数据后调用，避免一直读旧缓存。"""
     global _value_cache
     _metric_cache.clear()
     _value_cache.clear()
@@ -101,7 +92,6 @@ def metric_label(metric: dict) -> str:
     return f"{metric['name']}（{metric['code']}）"
 
 
-# ---------------- 时间 ----------------
 def _to_int(text: str) -> int | None:
     if text.isdigit():
         return int(text)
@@ -109,7 +99,6 @@ def _to_int(text: str) -> int | None:
 
 
 def parse_period(question: str, today: date | None = None) -> dict:
-    """把中文时间说法落成日期区间。默认本月。"""
     today = today or periods.demo_today()
     q = question
 
@@ -156,7 +145,6 @@ def parse_period(question: str, today: date | None = None) -> dict:
         start, end = periods.last_n_months(n, today)
         return {"start": start, "end": end, "label": f"近{n}个月"}
 
-    # 只说了"6月"这种
     m = re.search(r"(\d{1,2})\s*月", q)
     if m:
         mo = int(m.group(1))
@@ -169,9 +157,7 @@ def parse_period(question: str, today: date | None = None) -> dict:
     return {"start": start, "end": end, "label": f"{today.year}年{today.month}月"}
 
 
-# ---------------- 维度与筛选 --------------
 def known_values() -> dict[str, list[str]]:
-    """从库里取维度取值，用于识别"华东""电商平台"这类筛选词。按企业分开缓存。"""
     from ..deps import current_enterprise
 
     enterprise_id = current_enterprise.get()
@@ -200,7 +186,6 @@ def parse_dimension(question: str) -> str | None:
     for dim, keys in DIMENSION_KEYS:
         if not any(key in question for key in keys):
             continue
-        # 句子里出现了具体值，又没"各/按/排名"这类词，当筛选而不是维度
         hit_value = any(v in question for v in values.get(dim, []))
         if hit_value and not hint:
             continue
@@ -218,7 +203,6 @@ def parse_filters(question: str) -> dict[str, str]:
     return filters
 
 
-# ---------------- 意图 --------------
 @dataclass
 class Intent:
     question: str
@@ -266,7 +250,6 @@ def match_metric(question: str) -> tuple[dict | None, str]:
         if metric:
             return metric, f"知识库检索「{docs[0]['title']}」相似度 {docs[0]['score']}"
 
-    # 常见问题也参与匹配：用户问法和入库问题接近时，直接落到对应指标
     faq_docs = retriever.search(question, top_k=3, kind="faq")
     if faq_docs and faq_docs[0]["score"] >= 0.5 and faq_docs[0].get("code"):
         metric = get_metric(faq_docs[0]["code"])
@@ -276,7 +259,6 @@ def match_metric(question: str) -> tuple[dict | None, str]:
 
 
 def parse(question: str, today: date | None = None) -> tuple[Intent | None, list[dict]]:
-    """返回意图和检索到的口径文档，意图为空表示没认出指标。"""
     docs = retriever.search(question, top_k=3)
     metric, matched_by = match_metric(question)
     if not metric:
@@ -298,7 +280,6 @@ def parse(question: str, today: date | None = None) -> tuple[Intent | None, list
     return intent, docs
 
 
-# ---------------- SQL --------------
 def build_sql(intent: Intent) -> tuple[str, list]:
     metric = intent.metric
     table = metric["table_name"]
@@ -306,7 +287,6 @@ def build_sql(intent: Intent) -> tuple[str, list]:
     conditions, params = [], []
     if metric["base_where"]:
         conditions.append(f"({metric['base_where']})")
-    # 数据范围按当前登录用户的企业收口，平台内多企业数据互不可见
     from ..deps import current_enterprise
 
     enterprise_id = current_enterprise.get()
@@ -354,7 +334,6 @@ def build_sql(intent: Intent) -> tuple[str, list]:
 def run_query(metric_code: str, start: str | None = None, end: str | None = None,
               dimension: str | None = None, filters: dict | None = None,
               limit: int = 50) -> dict:
-    """给看板、Agent 用的统一入口：构造意图 -> 生成 SQL -> 校验 -> 执行。"""
     metric = get_metric(metric_code)
     if not metric:
         raise ValueError(f"未知指标：{metric_code}")
@@ -379,7 +358,6 @@ def run_query(metric_code: str, start: str | None = None, end: str | None = None
     return {"metric": metric, "sql": safe_sql, "rows": rows, "value": value, "elapsed_ms": elapsed}
 
 
-# ---------------- 解释 --------------
 def _round(metric: dict, value):
     if value is None:
         return None
@@ -413,7 +391,6 @@ def _previous_window(start: str, end: str) -> tuple[str, str]:
 
 
 def _period_value(metric: dict, intent: Intent, start: str | None, end: str | None):
-    """按同一套筛选条件算另一个区间的值，用于环比。"""
     from ..deps import current_enterprise
 
     conditions, params = [], []
@@ -451,7 +428,6 @@ def rule_explain(intent: Intent, result: dict) -> str:
         total_value = result.get("total")
         total = total_value if total_value not in (None, 0) else sum(float(r["metric_value"] or 0) for r in rows)
 
-        # 比率类指标不能谈"贡献占比"，求和没有意义，改成最高/最低的说法
         is_ratio = metric["unit"] == "%" or metric["code"] in ("aov",)
         if is_ratio:
             text = (f"{intent.period_label}{metric['name']}整体为 {format_value(metric, total_value)}，"
@@ -487,23 +463,15 @@ def rule_explain(intent: Intent, result: dict) -> str:
 
 
 def explain(intent: Intent, result: dict, docs: list[dict] | None = None) -> tuple[str, bool]:
-    """先用规则生成，模型可用时再润色；模型挂了直接返回规则文案。
-
-    检索到的指标口径、字段说明会作为上下文塞进提示词，
-    避免模型只看到结果数字、却按自己的理解乱解释口径。
-    """
     base = rule_explain(intent, result)
     context = "\n".join(
         f"- {d.get('title', '')}：{str(d.get('text', ''))[:300]}" for d in (docs or [])[:3]
     ) or "（无额外资料）"
 
     if not llm.available:
-        # 没有 key 也要让检索到的口径资料进入回答，否则 RAG 在默认交付环境里等于没接。
-        # 只补一条最相关的口径出处，数字仍由确定性查询给出，不编造。
         if docs:
             top = docs[0]
             body = str(top.get("text", "")).strip()
-            # 优先取真正的口径说明那一行，而不是"常见分析问题：..."这类标签行
             parts = [s for s in body.replace("\n", "。").split("。") if s.strip()]
             caliber_line = next((s for s in parts if "口径" in s), "")
             picked = caliber_line or (parts[0] if parts else "")
@@ -532,7 +500,6 @@ _FENCE = re.compile(r"^```(?:sql)?\s*|```\s*$", re.I)
 
 
 def llm_sql(question: str, metric: dict, docs: list[dict]) -> str | None:
-    """可选路径：让模型直接写 SQL，失败就返回 None 交给模板兜底。"""
     if not (config.LLM_ENABLE_SQL and llm.available):
         return None
     schema = db.query("SELECT table_name, column_name, data_type, comment FROM data_dictionary"
@@ -549,12 +516,10 @@ def llm_sql(question: str, metric: dict, docs: list[dict]) -> str | None:
     text = llm.chat(SQL_SYSTEM, prompt, temperature=0.1, max_tokens=300)
     if not text:
         return None
-    # 模型有时会套一层 ```sql 围栏，先剥掉再校验
     return _FENCE.sub("", text.strip()).strip() or None
 
 
 def check_llm_sql(sql: str) -> tuple[bool, str, str]:
-    """模型 SQL 的额外闸门：除了通用校验，还必须带企业占位符参数。"""
     ok, safe_sql, reason = sqlguard.validate(sql)
     if not ok:
         return False, safe_sql, reason

@@ -1,7 +1,3 @@
-"""页面级端到端测试：真实起一个服务，用 Chrome 走登录、看板、问数、报告、后台。
-
-跑之前确认本机装了 Chrome；没有浏览器时整组跳过，不影响接口测试。
-"""
 
 import os
 import socket
@@ -60,7 +56,7 @@ def browser():
     with sync_playwright() as p:
         try:
             browser = p.chromium.launch(channel="chrome", headless=True)
-        except Exception as exc:  # 没装 Chrome 时跳过
+        except Exception as exc:
             pytest.skip(f"Chrome 不可用：{exc}")
         yield browser
         browser.close()
@@ -118,7 +114,6 @@ def test_dashboard_filter_linkage(live_server, browser):
     page.wait_for_selector("#activeFilters .chip", timeout=15000)
     page.wait_for_timeout(800)
     assert "区域：华东" in page.locator("#activeFilters").inner_text()
-    # 带筛选时目标完成率不参与计算，卡片从 7 张变成 6 张
     assert page.locator("#cards .card").count() == 6
 
     page.click("#activeFilters .chip")

@@ -1,10 +1,3 @@
-"""本地启动入口。
-
-在项目根目录执行：
-    python run.py
-等价于：
-    uvicorn backend.app.main:app --reload
-"""
 
 import uvicorn
 

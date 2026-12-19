@@ -1,8 +1,3 @@
-"""会话与密码。
-
-密码用 pbkdf2_hmac 加盐存，登录凭证放 cookie，内容用 HMAC 签名，服务端不存 session。
-规模不大的实训项目这样够用，也不引入 redis 之类的额外服务。
-"""
 
 import base64
 import hashlib

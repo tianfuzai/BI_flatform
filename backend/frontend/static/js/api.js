@@ -1,4 +1,4 @@
-/* 通用请求封装：统一处理 401 跳转、错误提示、超时和 JSON 解析 */
+
 const API_TIMEOUT_MS = 30000;
 
 async function api(path, options = {}) {
@@ -31,7 +31,7 @@ async function api(path, options = {}) {
     try {
       const data = await res.json();
       message = data.detail || message;
-    } catch (e) { /* 忽略非 JSON 响应 */ }
+    } catch (e) {  }
     throw new Error(message);
   }
   const type = res.headers.get("content-type") || "";

@@ -1,8 +1,3 @@
-"""看板与指标相关的聚合服务。
-
-所有数字都走 query_service.run_query，保证看板和问数用的是同一套口径，
-不会出现"看板一个数、问数另一个数"的情况。
-"""
 from datetime import date
 
 from ..db import db
@@ -10,7 +5,6 @@ from . import anomaly_service, chart_service, periods, query_service
 
 CARD_METRICS = ["gmv", "orders", "aov", "gross_margin", "refund_rate", "active_customers"]
 
-# 看板时间范围：前端下拉直接传这些值
 PERIODS = ("current_month", "last_month", "last_3_months", "current_year", "last_year")
 
 
@@ -21,7 +15,6 @@ def _change(cur, prev) -> float | None:
 
 
 def period_window(period: str, today: date | None = None) -> dict:
-    """把一个期间名落成当前区间、上一周期和去年同期。"""
     today = today or periods.demo_today()
     if period == "last_month":
         cur_start, cur_end = periods.previous_month_bounds(today)
@@ -75,7 +68,6 @@ def overview(today: date | None = None, period: str = "current_month",
             "yoy": None if _change(cur["value"], yoy["value"]) is None else round(_change(cur["value"], yoy["value"]) * 100, 1),
         })
 
-    # 目标只按企业+月份维护，带维度筛选或非本月期间时不硬凑完成率
     target_amount = None
     completion = None
     from ..deps import current_enterprise
@@ -161,7 +153,6 @@ def breakdown(metric_code: str = "gmv", dimension: str = "region",
 
 
 def filter_options() -> dict:
-    """看板筛选下拉的候选值，全部来自当前企业库内实际数据。"""
     values = query_service.known_values()
     return {
         "region": [v for v in values.get("region", []) if v],
@@ -172,12 +163,10 @@ def filter_options() -> dict:
 
 def dashboard(today: date | None = None, user_id: int | None = None,
               period: str = "current_month", filters: dict | None = None) -> dict:
-    """首页一次性把要用的数据给全，减少前端请求次数。"""
     today = today or periods.demo_today()
     filters = filters or {}
     overview_data = overview(today, period, filters)
     if user_id:
-        # 最近问数只展示自己的，别把同事的问句推给别人
         recent = db.query(
             "SELECT question, metric_code, row_count, elapsed_ms, status, created_at"
             " FROM query_log WHERE user_id = ? ORDER BY id DESC LIMIT 5", (user_id,),

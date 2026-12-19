@@ -1,9 +1,3 @@
-"""异常检测与归因。
-
-方法不复杂：先算近 N 个月的月度序列，用 Z 分数找偏离，再用环比幅度做二次过滤；
-命中之后按区域、渠道、品类三层拆解，看每一层谁贡献了最大的变化。
-统计课上够用，也讲得清楚，报告里能直接引用。
-"""
 
 import statistics
 from datetime import date
@@ -16,11 +10,6 @@ ATTRIBUTION_DIMENSIONS = (("region", "区域"), ("channel", "渠道"), ("categor
 
 
 def _attribution_text(point: dict, metric: dict, rule_text: str) -> str:
-    """归因文字：默认用规则拼出的确定性结论；配了 key 再让模型润色成一句落地结论。
-
-    模型只重述已算好的数值，提示词里禁止它编造；失败或没配 key 一律回退规则原文，
-    保证无网络的答辩环境也能讲清楚归因。
-    """
     if not llm.available:
         return rule_text
     facts = [
@@ -54,7 +43,6 @@ def scan(metric_code: str = "gmv", months: int = 12, today: date | None = None) 
     series = _month_series(metric_code, months, today)
     today = today or periods.demo_today()
     current_label = f"{today.year}-{today.month:02d}"
-    # 当月还没走完，环比天然偏低，拿它做异常判断容易误报，先剔掉
     if series and series[-1]["month"] == current_label:
         series = series[:-1]
 
@@ -70,7 +58,6 @@ def scan(metric_code: str = "gmv", months: int = 12, today: date | None = None) 
         prev = values[idx - 1] if idx > 0 else None
         mom = (point["value"] - prev) / prev if prev else 0.0
         z = (point["value"] - mean) / std
-        # 两个条件都满足才算异常，避免把正常波动全标出来
         if (abs(z) >= 1.4 and abs(mom) >= 0.2) or abs(mom) >= 0.45:
             points.append({**point, "prev": prev, "mom": mom, "z": z,
                            "level": "偏高" if mom > 0 else "偏低"})
@@ -78,7 +65,6 @@ def scan(metric_code: str = "gmv", months: int = 12, today: date | None = None) 
     points.sort(key=lambda p: abs(p["mom"]), reverse=True)
     top = points[:3]
 
-    # 对每个异常月做三层归因：区域、渠道、品类各找变化最大的取值
     for point in top:
         year, month = point["month"].split("-")
         start, end = periods.month_range(int(year), int(month))
@@ -117,7 +103,6 @@ def scan(metric_code: str = "gmv", months: int = 12, today: date | None = None) 
 
 def _top_change(metric_code: str, dimension: str, start: str, end: str,
                 prev_start: str, prev_end: str) -> dict | None:
-    """某一维度上，对环比变化贡献最大的取值。"""
     cur_rows = query_service.run_query(metric_code, start, end, dimension=dimension)["rows"]
     prev_rows = query_service.run_query(metric_code, prev_start, prev_end, dimension=dimension)["rows"]
     prev_map = {str(r["dim_value"]): float(r["metric_value"] or 0) for r in prev_rows}

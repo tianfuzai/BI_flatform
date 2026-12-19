@@ -1,8 +1,3 @@
-"""线上冒烟脚本：对已启动的服务跑一遍任务1/3/4的关键接口。
-
-用法：python -m backend.scripts.smoke_check [base_url]
-默认 http://127.0.0.1:8000，账号 admin/123456。
-"""
 
 import sys
 
@@ -47,7 +42,6 @@ def main() -> None:
     print("问数历史页:", page.status_code, "标题命中:", "问数历史" in page.text)
     assert page.status_code == 200
 
-    # 语音：只查模型是否就绪，不上传音频（冒烟不该依赖本机麦克风或大文件）
     voice = client.get("/api/ask/voice/status")
     payload = voice.json()
     print("本地语音:", payload["available"], payload["reason"])

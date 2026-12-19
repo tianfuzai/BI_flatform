@@ -1,4 +1,3 @@
-"""生成《02 软件需求规约》和《06 测试计划》。"""
 
 import sys
 from pathlib import Path

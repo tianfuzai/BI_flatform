@@ -1,8 +1,3 @@
-"""工具注册表。
-
-Agent 的"工具"就是一组普通函数，统一登记名字、说明和入参，
-编排层只按名字调用，不关心内部实现，加工具不用改编排代码。
-"""
 
 import time
 
@@ -36,7 +31,6 @@ def list_tools() -> list[dict]:
 
 
 def run(name: str, **kwargs) -> dict:
-    """执行工具并统一包一层，记录耗时和异常，方便前端展示工具链。"""
     tool = _TOOLS.get(name)
     if not tool:
         return {"tool": name, "ok": False, "output": None, "error": "工具未注册", "elapsed_ms": 0}
@@ -46,8 +40,6 @@ def run(name: str, **kwargs) -> dict:
         output = tool.func(**kwargs)
         ok, error = True, ""
     except Exception:
-        # 单个工具失败不应该中断整条链路；异常原文只进服务端日志，
-        # 不能把 SQL、表名、路径等内部信息放进前端 trace。
         output, ok, error = None, False, "工具执行失败"
     return {
         "tool": name,

@@ -1,4 +1,4 @@
-/* 后台管理：多类对象共用一套表格和表单，字段定义集中在这里 */
+
 
 const ROLE_TEXT = { admin: "管理员", analyst: "数据分析师", manager: "业务管理者" };
 const ACTION_TEXT = { login: "登录", login_fail: "登录失败", create: "新增", update: "更新", delete: "删除", export: "导出" };
@@ -306,7 +306,7 @@ async function loadStats() {
     document.getElementById("statCards").innerHTML = Object.entries(labels).map(([key, label]) =>
       `<div class="card"><div class="label">${label}</div><div class="value">${fmtNumber(data[key] || 0, 0)}</div></div>`
     ).join("");
-  } catch (error) { /* 统计失败不影响管理操作 */ }
+  } catch (error) {  }
 }
 
 document.addEventListener("DOMContentLoaded", () => {

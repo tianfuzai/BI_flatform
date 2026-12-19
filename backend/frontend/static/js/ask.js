@@ -1,4 +1,4 @@
-/* 智能问数：流式 SSE 渲染、语音输入、报告片段和三层归因展示 */
+
 
 window.__charts = [];
 let lastSnippet = "";
@@ -26,7 +26,7 @@ async function loadSuggestions() {
     box.querySelectorAll(".chip").forEach(chip => {
       chip.onclick = () => fillQuestion(chip.textContent);
     });
-  } catch (error) { /* 推荐问题加载失败不影响主流程 */ }
+  } catch (error) {  }
 }
 
 function traceRow(step) {
@@ -205,7 +205,7 @@ async function submitQuestion(event) {
     }
     if (!res.ok) {
       let message = `请求失败(${res.status})`;
-      try { message = (await res.json()).detail || message; } catch (e) { /* 忽略 */ }
+      try { message = (await res.json()).detail || message; } catch (e) {  }
       throw new Error(message);
     }
 
@@ -257,9 +257,9 @@ async function submitQuestion(event) {
   }
 }
 
-/* ---------------- 语音提问：本地识别优先，浏览器识别兜底 ----------------
-   浏览器自带的 Web Speech 要把音频发到云端，答辩现场网络不通就直接报 network。
-   所以先录 16k 单声道 PCM 交给本地 Vosk，本地不可用（503）再回退到浏览器识别。 */
+
+
+
 
 function mergeFloat32(chunks) {
   let length = 0;
@@ -299,12 +299,12 @@ function setupVoice() {
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const MAX_SECONDS = 15;
 
-  let localReady = null;      // null 表示状态还没查回来，先按本地试
-  let recording = null;       // 本地录音的上下文
-  let recognition = null;     // 浏览器识别
+  let localReady = null;      
+  let recording = null;       
+  let recognition = null;     
   let listening = false;
 
-  // base64 编码 ArrayBuffer，用于把 PCM 分片POST给流式识别接口
+  
   function toBase64(buffer) {
     const bytes = new Uint8Array(buffer);
     let binary = "";
@@ -343,7 +343,7 @@ function setupVoice() {
       });
       if (res.status === 401) { location.href = "/login"; return; }
       let data = {};
-      try { data = await res.json(); } catch (e) { /* 忽略 */ }
+      try { data = await res.json(); } catch (e) {  }
       if (res.status === 503) {
         localReady = false;
         hint.textContent = "本地识别暂时不可用，改用浏览器识别 ...";
@@ -365,7 +365,7 @@ function setupVoice() {
     }
   }
 
-  // 流式识别：录音过程中把每个分片送到后端，实时把中间结果显示在提示区
+  
   function startStream() {
     return fetch("/api/ask/voice/stream/start", { method: "POST" })
       .then(res => (res.ok ? res.json() : Promise.reject(new Error(res.status))))
@@ -399,7 +399,7 @@ function setupVoice() {
     const { ctx, source, processor, mute, stream, chunks, timer, session, rate, pending } = recording;
     clearInterval(timer);
     recording = null;
-    // 断开采集后不再产生新分片；等最后一个在途分片落地再 finish，避免尾部文字丢失
+    
     const waitFeed = () => new Promise(resolve => {
       if (!pending.count) return resolve();
       const check = setInterval(() => {
@@ -419,7 +419,7 @@ function setupVoice() {
       return;
     }
 
-    // 有流式会话就走增量结果；失败则回退一次性接口
+    
     if (session) {
       button.disabled = true;
       hint.textContent = "识别中 ...";
@@ -456,7 +456,7 @@ function setupVoice() {
       resetButton();
       return;
     }
-    // 先开流式会话；开不了（模型缺失/限流）就用一次性接口兜底
+    
     let session = null;
     if (localReady !== false) {
       try { session = await startStream(); }
@@ -473,7 +473,7 @@ function setupVoice() {
     const mute = ctx.createGain();
     mute.gain.value = 0;
     const chunks = [];
-    // 串行发送，pending.count 记录在途分片数；stopLocal 会等它归零再 finish
+    
     const pending = { count: 0 };
     let feeding = false;
     processor.onaudioprocess = event => {
@@ -579,7 +579,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // 从问数历史“再问一次”跳过来时，自动填问题并提交
+  
   const preset = new URLSearchParams(location.search).get("q");
   if (preset) {
     fillQuestion(preset);

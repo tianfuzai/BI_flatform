@@ -1,4 +1,3 @@
-"""自然语言问数接口：同步返回 + SSE 流式返回 + 本地语音转文字（一次性 + 流式）。"""
 
 import base64
 import time
@@ -17,9 +16,7 @@ from ..services.query_service import InvalidQuestionError
 
 router = APIRouter(prefix="/api", tags=["智能问数"])
 
-# 问数是整套系统里最重的接口，按人做每分钟次数限制
 _recent: dict[int, deque] = {}
-# 语音识别单独计数，避免和文字问数互相占额度
 _voice_recent: dict[int, deque] = {}
 
 
@@ -49,7 +46,7 @@ class AskBody(BaseModel):
 
 class VoiceStreamFeed(BaseModel):
     session: str
-    chunk: str = ""  # base64 编码的 16k 16bit 单声道 PCM 分片；finish 时可空
+    chunk: str = ""
 
 
 def _clean_question(body: AskBody) -> str:
@@ -74,10 +71,6 @@ def ask(body: AskBody, user: dict = Depends(current_user)):
 
 @router.post("/ask/stream")
 def ask_stream(body: AskBody, user: dict = Depends(current_user)):
-    """流式版问数：前端用 fetch 读 text/event-stream，逐步渲染工具链。
-
-    时间口径在进流之前先校验，非法月份直接 400，不会变成流里的错误事件。
-    """
     question = _clean_question(body)
     _check_rate(user["id"])
     bind_enterprise(user)
@@ -101,7 +94,6 @@ def ask_stream(body: AskBody, user: dict = Depends(current_user)):
 
 @router.get("/ask/voice/status")
 def voice_status(user: dict = Depends(current_user)):
-    """前端据此决定语音按钮走本地识别还是浏览器识别。"""
     ok, reason = asr_service.available()
     return {
         "available": ok,
@@ -114,11 +106,6 @@ def voice_status(user: dict = Depends(current_user)):
 @router.post("/ask/voice")
 async def voice_to_text(request: Request, sample_rate: int = 16000,
                         user: dict = Depends(current_user)):
-    """收 16k 16bit 单声道原始 PCM，返回识别文本，不直接回答。
-
-    识别和提问分开：前端拿到文字先填进输入框，用户看一眼再提交，
-    识别错了现场可以改，不会直接跑出一个离谱的回答。
-    """
     _check_voice_rate(user["id"])
     body = await request.body()
     if not body:
@@ -130,7 +117,6 @@ async def voice_to_text(request: Request, sample_rate: int = 16000,
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except RuntimeError as exc:
-        # 模型缺失或加载失败，前端收到 503 会回退到浏览器识别
         raise HTTPException(status_code=503, detail=str(exc))
     if not text:
         raise HTTPException(status_code=400, detail="没有听清，请靠近麦克风再说一遍")
@@ -139,7 +125,6 @@ async def voice_to_text(request: Request, sample_rate: int = 16000,
 
 @router.post("/ask/voice/stream/start")
 def voice_stream_start(user: dict = Depends(current_user)):
-    """开始流式语音识别，返回会话 id；模型不可用时 503，前端回退浏览器识别。"""
     _check_voice_rate(user["id"])
     try:
         sid = asr_service.stream_start()
@@ -150,7 +135,6 @@ def voice_stream_start(user: dict = Depends(current_user)):
 
 @router.post("/ask/voice/stream/feed")
 def voice_stream_feed(body: VoiceStreamFeed, user: dict = Depends(current_user)):
-    """喂入一段 PCM 分片，返回当前识别出的中间文字（边录边出字）。"""
     try:
         pcm = base64.b64decode(body.chunk, validate=True)
     except Exception:
@@ -168,7 +152,6 @@ def voice_stream_feed(body: VoiceStreamFeed, user: dict = Depends(current_user))
 
 @router.post("/ask/voice/stream/finish")
 def voice_stream_finish(body: VoiceStreamFeed, user: dict = Depends(current_user)):
-    """结束流式会话，返回最终文字；chunk 可带最后一段未上传的 PCM。"""
     try:
         if body.chunk:
             pcm = base64.b64decode(body.chunk, validate=True)

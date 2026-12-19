@@ -1,4 +1,3 @@
-"""生成《04 数据库设计说明书》，字段表直接从建表脚本和字段字典里取，避免手抄出错。"""
 
 import re
 import sqlite3
@@ -149,7 +148,6 @@ def build():
         h2(doc, f"3.{index} {title}表（{table_name}）")
         rows = []
         for field in item["fields"]:
-            # 字段字典里的 comment 是完整说明，表格第一列只要一个短名
             desc = names.get((table_name, field["column"]), "")
             short = re.split(r"[，,。；;/、]", desc)[0].strip()[:14] if desc else ""
             rows.append([

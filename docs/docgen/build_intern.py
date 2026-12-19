@@ -1,9 +1,3 @@
-"""按山西大学《本科实习报告》模板生成《软件工程综合实践实习报告》。
-
-模板结构：封面（2 段信息）＋ 正文 1x1 表格（一、实习目的/要求 固定文字，
-二、实习主要内容，三、实习总结，最后是成绩评定）。
-这里保留一的固定文字和成绩评定，重写二和三。
-"""
 
 from copy import deepcopy
 from pathlib import Path
@@ -146,7 +140,6 @@ class Writer:
 def build():
     doc = Document(str(TPL))
 
-    # 封面
     set_text(doc.paragraphs[10], "学    院          软件学院")
     set_text(doc.paragraphs[11], "学生姓名          刘泽廷")
     set_text(doc.paragraphs[12], "专　　业          软件工程")
@@ -163,10 +156,9 @@ def build():
     set_text(Paragraph(site_el, unit_p._parent), "实习地点：四川省成都市郫都区")
 
     cell = doc.tables[0].rows[0].cells[0]
-    # 模板里“一、实习目的、要求”之后还嵌着一张往届的系统模块划分表，一并清掉
     for nested in list(cell.tables):
         nested._element.getparent().remove(nested._element)
-    keep = 8  # 0-7 是一、实习目的、要求的固定文字，保留
+    keep = 8
     for p in cell.paragraphs[keep:]:
         p._element.getparent().remove(p._element)
 
@@ -424,7 +416,6 @@ def build():
     w.p("接下来我打算继续完善这个平台：补上查询日志的复盘机制，把知识库做成可配置的而不是写死在初始化脚本里，"
         "再补一轮性能测试。同时把这次踩过的坑整理成一份笔记，既是给自己留档，也方便以后带新同学。")
 
-    # 末尾的成绩评定和指导教师签名，模板原来就有，删段时一并被清掉，这里补回来
     w._new("实习成绩评定：", size=Pt(12), indent=None, before=Pt(30))
     w._new("　　　　　　指导教师签名：　　　　年　　月　　日",
            size=Pt(12), indent=None, before=Pt(40))

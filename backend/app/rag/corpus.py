@@ -1,15 +1,8 @@
-"""知识库语料。
-
-语料不写死在代码里：指标、字段字典、业务规则、常见问题都从库里拼出来，
-后台改了指标口径或补了字段说明，检索结果跟着变，避免文档和系统两套口径。
-库表不可用时退回内置规则，保证检索链路不中断。
-"""
 
 from ..db import db
 from . import knowledge
 
 
-# 兜底规则：knowledge_rule 表为空或不可用时使用
 BUSINESS_RULES = [
     {
         "id": "rule_amount_unit",
@@ -35,7 +28,6 @@ BUSINESS_RULES = [
 
 
 def build_documents() -> list[dict]:
-    """把指标、字段、规则、常见问题拼成可检索的文档列表。"""
     docs: list[dict] = []
     metric_names: dict[str, dict] = {}
 
@@ -88,7 +80,6 @@ def build_documents() -> list[dict]:
                 "text": f"{rule['title']}：{rule['text']}",
             })
 
-    # 常见问题也进检索：用户问法不完全一样时，能靠问题样例命中对应指标口径
     for item in knowledge.list_faq(limit=50):
         metric = metric_names.get(item.get("metric_code") or "")
         extra = f"。对应指标：{metric['name']}（{metric['code']}）。口径：{metric['caliber']}" if metric else ""
