@@ -92,7 +92,7 @@ Remove-Item models\vosk-cn.zip
 2. 时间范围切到"上月"，区域选"华东"：指标卡变成 6 张（目标完成率只在无筛选的本月计算），筛选条上出现"区域：华东"，点一下可以清除
 3. 直接点区域柱状图、渠道饼图的扇区或折线图的点，筛选条件会跟着联动；点各图的"详情"能看到完整表格和这张图对应的 SQL
 4. 打开"智能问数"，输入 `近6个月销售额趋势`，能看到工具链一步步流式出现，最后是结论、折线图、明细表、报告片段和 SQL
-5. 点"语音提问"，说完一句再点一次结束：默认走本地 Vosk 识别（断网可用），识别结果先填进输入框再自动提交；本地模型缺失时自动回退浏览器识别，两者都不行就提示改用文字
+5. 点"语音提问"，说完一句再点一次结束：默认走本地 Vosk 流式识别（断网可用），录音过程中页面会边说边显示识别出的文字，结束时填入输入框并自动提交；本地模型缺失时自动回退浏览器识别，两者都不行就提示改用文字
 6. 换成 `2026年6月华南区域的销售额`，验证时间与区域筛选同时生效；再换 `本月各品类的毛利率`，验证比率型指标用"最高/最低"描述
 7. 打开"分析报告"，生成一份报告，点"编辑正文"改几行字保存，再点"历史版本"看快照、恢复到编辑器；可以发布/撤回，也可以导出 docx
 8. 打开"问数历史"，普通账号只看自己的提问；admin 勾上"查看全企业"能看所有人的，点"详情"能看到当时的 SQL，"再问一次"会带着问题跳回问数页
@@ -120,7 +120,10 @@ Remove-Item models\vosk-cn.zip
 | POST | /api/ask | 自然语言问数（每人每分钟 20 次） |
 | POST | /api/ask/stream | 同上的 SSE 流式版，逐步推送工具链，最后推结果 |
 | GET | /api/ask/voice/status | 本地语音模型是否就绪，前端据此决定识别方式 |
-| POST | /api/ask/voice | 收 16k 单声道 PCM 转文字，只返回文本不直接回答 |
+| POST | /api/ask/voice | 收整段 16k 单声道 PCM 转文字（一次性接口），只返回文本不直接回答 |
+| POST | /api/ask/voice/stream/start | 开始流式语音识别，返回会话 id |
+| POST | /api/ask/voice/stream/feed | 喂入一段 PCM 分片，返回当前识别出的中间文字 |
+| POST | /api/ask/voice/stream/finish | 结束会话，返回最终文字并释放资源 |
 | GET/POST | /api/reports | 报告列表（带 `can_edit`）/ 生成报告 |
 | GET/PUT/DELETE | /api/reports/{id} | 报告详情 / 编辑标题正文状态 / 删除（作者或管理员） |
 | GET | /api/reports/{id}/revisions | 历史版本列表 |
@@ -132,13 +135,16 @@ Remove-Item models\vosk-cn.zip
 
 ## 七、测试
 
+在项目根目录（解压后的 `BI_flatform` 目录）执行，下面的命令与机器位置无关：
+
 ```powershell
-Set-Location 'D:\PythonProject2\BI_flatform'
-$env:BI_DB_URL='sqlite:///D:/PythonProject2/BI_flatform/db/test_run.db'
+$env:BI_DB_URL='sqlite:///db/test_run.db'
 .\.venv\Scripts\python.exe -m pytest tests -q
 Remove-Item Env:\BI_DB_URL
 Remove-Item 'db\test_run.db' -Force -ErrorAction SilentlyContinue
 ```
+
+Linux / macOS 下把 `.\.venv\Scripts\python.exe` 换成 `.venv/bin/python`，环境变量用 `export BI_DB_URL='sqlite:///db/test_run.db'`。
 
 MySQL 下把 `BI_DB_URL` 换成 `mysql+pymysql://root:password@127.0.0.1:3306/bi_platform` 即可，测试会直接读写该库，别指向演示库。
 
@@ -238,10 +244,11 @@ BI_LLM_MODEL=deepseek-chat
 | 答辩 PPT | `docs/screenshots` 里的运行截图 |
 
 
-## 十一、版本记录
+## 十二、版本记录
 
-| 版本 | 日期 | 交付提交 | 说明 |
-| --- | --- | --- | --- |
-| V1.0 | 2026-12-08 | 8a4bbbc | 五个任务功能齐备；SQLite 144 条、MySQL 136 条通过；离线语音可用；13 份文档与源码包同步；全功能自检 79 项通过 |
+| 版本 | 日期 | 说明 |
+| --- | --- | --- |
+| V1.0 | 2026-12-08 | 五个任务功能齐备；SQLite 全量测试通过；离线语音可用；13 份文档与源码包同步 |
+| V1.1 | 2026-12-19 | 归因提示词接入异常归因流程，新增独立分析建议提示词，RAG 在无 key 时也进入回答，语音升级为边录边出字的流式识别；同步修正文档与自检脚本 |
 
-标签 V1.0 指向仓库最终交付状态；8a4bbbc 为代码与文档的主体提交，其后只包含自检脚本收尾和本版本记录。
+源码以压缩包形式交付，不含 Git 历史；版本以本表记录为准，按 README 第四步启动即可验证对应功能。

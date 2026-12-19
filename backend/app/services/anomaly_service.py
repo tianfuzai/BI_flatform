@@ -8,9 +8,34 @@
 import statistics
 from datetime import date
 
+from ..llm.client import llm
+from ..llm.prompts import ATTRIBUTION_SYSTEM
 from . import periods, query_service
 
 ATTRIBUTION_DIMENSIONS = (("region", "区域"), ("channel", "渠道"), ("category", "品类"))
+
+
+def _attribution_text(point: dict, metric: dict, rule_text: str) -> str:
+    """归因文字：默认用规则拼出的确定性结论；配了 key 再让模型润色成一句落地结论。
+
+    模型只重述已算好的数值，提示词里禁止它编造；失败或没配 key 一律回退规则原文，
+    保证无网络的答辩环境也能讲清楚归因。
+    """
+    if not llm.available:
+        return rule_text
+    facts = [
+        f"- {item['dimension_label']}：{item['name']}，环比变化 {item['delta']:+,.0f}，"
+        f"占该维度总变化 {item['share']}%"
+        for item in point.get("attribution", [])
+    ]
+    prompt = (
+        f"异常点：{point['month']} 的{metric['name']}为 "
+        f"{query_service.format_value(metric, point['value'])}，环比 {point['mom'] * 100:+.1f}%。\n"
+        "三层贡献（系统已算好）：\n" + "\n".join(facts) + "\n"
+        "请把它解释成一句能落地的结论。"
+    )
+    text = llm.chat(ATTRIBUTION_SYSTEM, prompt, temperature=0.3, max_tokens=150)
+    return text.strip() if text else rule_text
 
 
 def _month_series(metric_code: str, months: int, today: date | None = None) -> list[dict]:
@@ -84,7 +109,8 @@ def scan(metric_code: str = "gmv", months: int = 12, today: date | None = None) 
         for item in attribution:
             parts.append(f"{item['dimension_label']}看 {item['name']} 变化 {item['delta']:+,.0f}，"
                          f"占该维度总变化 {item['share']}%")
-        point["text"] = "；".join(parts) + "。"
+        rule_text = "；".join(parts) + "。"
+        point["text"] = _attribution_text(point, metric, rule_text)
 
     return top
 

@@ -304,6 +304,14 @@ function setupVoice() {
   let recognition = null;     // 浏览器识别
   let listening = false;
 
+  // base64 编码 ArrayBuffer，用于把 PCM 分片POST给流式识别接口
+  function toBase64(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary);
+  }
+
   fetch("/api/ask/voice/status")
     .then(res => (res.ok ? res.json() : null))
     .then(data => {
@@ -357,24 +365,78 @@ function setupVoice() {
     }
   }
 
+  // 流式识别：录音过程中把每个分片送到后端，实时把中间结果显示在提示区
+  function startStream() {
+    return fetch("/api/ask/voice/stream/start", { method: "POST" })
+      .then(res => (res.ok ? res.json() : Promise.reject(new Error(res.status))))
+      .then(data => data.session);
+  }
+
+  function feedStream(session, pcmChunk) {
+    return fetch("/api/ask/voice/stream/feed", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session, chunk: toBase64(pcmChunk) }),
+    }).then(res => (res.ok ? res.json() : { partial: "" }));
+  }
+
+  function finishStream(session) {
+    return fetch("/api/ask/voice/stream/finish", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session, chunk: "" }),
+    }).then(res => (res.ok ? res.json() : Promise.reject(new Error(res.status))));
+  }
+
+  function submitText(text) {
+    document.getElementById("question").value = text;
+    hint.textContent = `识别结果：${text}`;
+    document.getElementById("askForm").requestSubmit();
+  }
+
   function stopLocal() {
     if (!recording) return;
-    const { ctx, source, processor, mute, stream, chunks, timer } = recording;
+    const { ctx, source, processor, mute, stream, chunks, timer, session, rate, pending } = recording;
     clearInterval(timer);
     recording = null;
+    // 断开采集后不再产生新分片；等最后一个在途分片落地再 finish，避免尾部文字丢失
+    const waitFeed = () => new Promise(resolve => {
+      if (!pending.count) return resolve();
+      const check = setInterval(() => {
+        if (!pending.count) { clearInterval(check); resolve(); }
+      }, 30);
+    });
     processor.disconnect();
     source.disconnect();
     mute.disconnect();
     stream.getTracks().forEach(track => track.stop());
-    const rate = ctx.sampleRate;
     ctx.close();
+
     const merged = mergeFloat32(chunks);
     const samples = resampleLinear(merged, rate, 16000);
     if (samples.length < 4000) {
       fail("录音太短，请说完一句完整的问题");
       return;
     }
-    uploadPcm(toPcm16(samples));
+
+    // 有流式会话就走增量结果；失败则回退一次性接口
+    if (session) {
+      button.disabled = true;
+      hint.textContent = "识别中 ...";
+      waitFeed().then(() => finishStream(session))
+        .then(data => {
+          const text = (data.text || "").trim();
+          if (!text) throw new Error("没有听清，请靠近麦克风再说一遍");
+          submitText(text);
+        })
+        .catch(error => fail(error.message))
+        .finally(() => {
+          button.disabled = false;
+          resetButton();
+        });
+    } else {
+      uploadPcm(toPcm16(samples));
+    }
   }
 
   async function startLocal() {
@@ -394,17 +456,40 @@ function setupVoice() {
       resetButton();
       return;
     }
+    // 先开流式会话；开不了（模型缺失/限流）就用一次性接口兜底
+    let session = null;
+    if (localReady !== false) {
+      try { session = await startStream(); }
+      catch (e) { session = null; }
+    }
+
     const Ctx = window.AudioContext || window.webkitAudioContext;
     let ctx;
     try { ctx = new Ctx({ sampleRate: 16000 }); } catch (e) { ctx = new Ctx(); }
     if (ctx.state === "suspended") await ctx.resume();
+    const rate = ctx.sampleRate;
     const source = ctx.createMediaStreamSource(stream);
     const processor = ctx.createScriptProcessor(4096, 1, 1);
     const mute = ctx.createGain();
     mute.gain.value = 0;
     const chunks = [];
+    // 串行发送，pending.count 记录在途分片数；stopLocal 会等它归零再 finish
+    const pending = { count: 0 };
+    let feeding = false;
     processor.onaudioprocess = event => {
-      chunks.push(new Float32Array(event.inputBuffer.getChannelData(0)));
+      const frame = new Float32Array(event.inputBuffer.getChannelData(0));
+      chunks.push(frame);
+      if (!session || feeding) return;
+      feeding = true;
+      pending.count += 1;
+      const samples = resampleLinear(frame, rate, 16000);
+      feedStream(session, toPcm16(samples))
+        .then(data => {
+          const partial = (data.partial || "").trim();
+          if (partial && recording) hint.textContent = `正在听：${partial}`;
+        })
+        .catch(() => { session = null; })
+        .finally(() => { feeding = false; pending.count -= 1; });
     };
     source.connect(processor);
     processor.connect(mute);
@@ -413,14 +498,16 @@ function setupVoice() {
     let seconds = 0;
     const timer = setInterval(() => {
       seconds += 1;
-      hint.textContent = `正在录音 ${seconds} 秒，说完再点一次结束`;
+      if (!session || !recording || !hint.textContent.startsWith("正在听")) {
+        hint.textContent = `正在录音 ${seconds} 秒，说完再点一次结束`;
+      }
       if (seconds >= MAX_SECONDS) stopLocal();
     }, 1000);
 
-    recording = { ctx, source, processor, mute, stream, chunks, timer };
+    recording = { ctx, source, processor, mute, stream, chunks, timer, session, rate, pending };
     button.textContent = "结束录音";
     button.classList.add("recording");
-    hint.textContent = "正在录音，说完再点一次结束";
+    hint.textContent = session ? "正在录音，边说边出字，说完再点一次结束" : "正在录音，说完再点一次结束";
   }
 
   function startBrowser() {

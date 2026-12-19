@@ -14,7 +14,7 @@ from docx.oxml.ns import qn
 from .. import config
 from ..db import db
 from ..llm.client import llm
-from ..llm.prompts import REPORT_SYSTEM
+from ..llm.prompts import REPORT_SYSTEM, SUGGESTION_SYSTEM
 from . import anomaly_service, metric_service, periods, query_service
 
 
@@ -34,21 +34,50 @@ def _conclusion(overview: dict, anomalies: list[dict], region: dict, today: date
     if anomalies:
         first = anomalies[0]
         text += f"需要重点关注 {first['month']} 的波动：{first['text']}"
-        text += ("建议核查该区域当期的促销活动、渠道投放和大客户订单，"
-                 "确认是真实增长还是一次性订单带来的虚高。")
     else:
-        text += "近 12 个月未发现明显异常，建议保持当前投放节奏，继续观察毛利率变化。"
+        text += "近 12 个月未发现明显异常。"
 
+    # 结论与建议分两段用两套提示词：REPORT_SYSTEM 写结论，SUGGESTION_SYSTEM 写行动建议。
+    # 无 key 时各回退到规则文字，保证离线演示也有完整结论。
     if llm.available:
         prompt = (
             f"本期概览：{overview['cards']}\n目标：{overview['target']}\n"
             f"区域分布：{region['rows'][:3]}\n异常：{anomalies[:1]}\n"
-            "请写一段经营结论和两条具体建议。"
+            "请写一段经营结论。"
         )
         extra = llm.chat(REPORT_SYSTEM, prompt, temperature=0.4, max_tokens=300)
         if extra:
             text += "\n\n" + extra.strip()
+
+    text += "\n\n" + _suggestions(overview, anomalies, region)
     return text
+
+
+def _suggestions(overview: dict, anomalies: list[dict], region: dict) -> str:
+    """分析建议：默认规则兜底；配了 key 时用 SUGGESTION_SYSTEM 生成可落地的行动项。"""
+    cards = {c["code"]: c for c in overview["cards"]}
+    top_region = region["rows"][0] if region.get("rows") else None
+    rule = []
+    if anomalies:
+        first = anomalies[0]
+        rule.append(f"- 针对 {first['month']} 的波动：核查该期的促销活动、渠道投放和大客户订单，"
+                    "确认是真实增长还是一次性订单带来的虚高。")
+    if top_region:
+        rule.append(f"- 保持 {top_region['name']} 的投放优势，同时观察其他区域是否有增长空间。")
+    rule.append("- 继续跟踪毛利率与退货率变化，若连续两期偏离则复核口径与成本。")
+    default = "\n".join(rule)
+
+    if not llm.available:
+        return default
+    prompt = (
+        f"核心指标：{[c.get('display') for c in overview['cards']]}\n"
+        f"目标完成率：{overview['target'].get('completion')}\n"
+        f"异常与归因：{anomalies[:1]}\n"
+        f"结构分布：{region.get('rows', [])[:3]}\n"
+        "请给出 2-3 条下一步行动建议。"
+    )
+    text = llm.chat(SUGGESTION_SYSTEM, prompt, temperature=0.4, max_tokens=250)
+    return text.strip() if text else default
 
 
 def generate(title: str, question: str = "", author: str = "系统", author_id: int | None = None,

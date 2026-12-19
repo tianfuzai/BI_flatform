@@ -15,6 +15,8 @@ import json
 import os
 import re
 import threading
+import time
+import uuid
 from pathlib import Path
 
 from .. import config
@@ -23,11 +25,15 @@ SAMPLE_RATE = 16000
 MAX_SECONDS = 60
 # 16k 16bit 单声道，60 秒约 1.9MB，留一点余量
 MAX_BYTES = SAMPLE_RATE * 2 * MAX_SECONDS + 1024
+# 流式会话最长保留 3 分钟，防止页面关闭后 recognizer 一直挂在内存里
+_STREAM_TTL = 180
 
 _lock = threading.Lock()
 _infer_lock = threading.Lock()
 _model = None
 _load_error = ""
+# 流式识别会话：session_id -> {recognizer, created, bytes}
+_streams: dict[str, dict] = {}
 
 
 def model_dir() -> Path:
@@ -138,4 +144,62 @@ def recognize(pcm: bytes, sample_rate: int = SAMPLE_RATE) -> str:
             result = json.loads(recognizer.FinalResult())
         except Exception as exc:
             raise RuntimeError(f"识别结果解析失败：{exc}")
+    return normalize_text(result.get("text", ""))
+
+
+# ---------------- 流式识别（边录边出字） ----------------
+def stream_start() -> str:
+    """开始一次流式识别，返回会话 id。模型不可用时抛 RuntimeError。"""
+    ok, reason = available()
+    if not ok:
+        raise RuntimeError(reason)
+    from vosk import KaldiRecognizer
+
+    sid = uuid.uuid4().hex
+    with _lock:
+        recognizer = KaldiRecognizer(_model, SAMPLE_RATE)
+        recognizer.SetWords(False)
+        _streams[sid] = {"recognizer": recognizer, "created": time.time(), "bytes": 0}
+    return sid
+
+
+def _get_stream(sid: str) -> dict:
+    with _lock:
+        session = _streams.get(sid)
+        if not session:
+            raise RuntimeError("语音会话不存在或已过期，请重新点击语音提问")
+        if time.time() - session["created"] > _STREAM_TTL:
+            _streams.pop(sid, None)
+            raise RuntimeError("语音会话已过期，请重新点击语音提问")
+        return session
+
+
+def stream_feed(sid: str, pcm: bytes) -> str:
+    """喂入一段 PCM（16k 16bit 单声道），返回当前已识别出的中间文字。"""
+    session = _get_stream(sid)
+    with _lock:
+        session["bytes"] += len(pcm)
+        if session["bytes"] > MAX_BYTES:
+            raise ValueError(f"录音太长，最多 {MAX_SECONDS} 秒")
+    recognizer = session["recognizer"]
+    with _infer_lock:
+        recognizer.AcceptWaveform(pcm)
+        try:
+            partial = json.loads(recognizer.PartialResult()).get("partial", "")
+        except Exception:
+            partial = ""
+    return normalize_text(partial)
+
+
+def stream_finish(sid: str) -> str:
+    """结束会话，返回最终识别文字并释放资源。"""
+    session = _get_stream(sid)
+    recognizer = session["recognizer"]
+    with _infer_lock:
+        try:
+            result = json.loads(recognizer.FinalResult())
+        except Exception as exc:
+            raise RuntimeError(f"识别结果解析失败：{exc}")
+    with _lock:
+        _streams.pop(sid, None)
     return normalize_text(result.get("text", ""))

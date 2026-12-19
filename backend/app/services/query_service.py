@@ -493,12 +493,25 @@ def explain(intent: Intent, result: dict, docs: list[dict] | None = None) -> tup
     避免模型只看到结果数字、却按自己的理解乱解释口径。
     """
     base = rule_explain(intent, result)
-    if not llm.available:
-        return base, False
-
     context = "\n".join(
         f"- {d.get('title', '')}：{str(d.get('text', ''))[:300]}" for d in (docs or [])[:3]
     ) or "（无额外资料）"
+
+    if not llm.available:
+        # 没有 key 也要让检索到的口径资料进入回答，否则 RAG 在默认交付环境里等于没接。
+        # 只补一条最相关的口径出处，数字仍由确定性查询给出，不编造。
+        if docs:
+            top = docs[0]
+            body = str(top.get("text", "")).strip()
+            # 优先取真正的口径说明那一行，而不是"常见分析问题：..."这类标签行
+            parts = [s for s in body.replace("\n", "。").split("。") if s.strip()]
+            caliber_line = next((s for s in parts if "口径" in s), "")
+            picked = caliber_line or (parts[0] if parts else "")
+            detail = picked.strip(" ；;。")[:100]
+            if detail:
+                base += f"参考口径（《{top.get('title', '知识库')}》）：{detail}。"
+        return base, False
+
     rows_preview = result["rows"][:10]
     prompt = (
         f"检索到的口径资料：\n{context}\n\n"
