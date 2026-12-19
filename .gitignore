@@ -9,7 +9,6 @@ reports_out/
 .env
 .pytest_cache/
 logs/
-# 本地语音模型（约 65MB）和临时 MySQL 实例数据，都不进仓库
 models/*
 !models/.gitkeep
 .mysql3307/

@@ -58,21 +58,16 @@ BI_flatform/
 在项目根目录执行：
 
 ```bash
-# 1. 建虚拟环境（PyCharm 里也可以直接在解释器设置里选这个）
 python -m venv .venv
 
-# 2. 安装依赖
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 
-# 3. 离线语音模型（约 65MB，可选；不装就用浏览器识别，断网时语音不可用）
 curl.exe -L -o models\vosk-cn.zip https://alphacephei.com/vosk/models/vosk-model-small-cn-0.22.zip
 Expand-Archive models\vosk-cn.zip -DestinationPath models
 Remove-Item models\vosk-cn.zip
 
-# 4. 初始化数据库并灌演示数据（--reset 表示删库重建）
 .venv\Scripts\python.exe -m backend.scripts.init_db --reset
 
-# 5. 启动
 .venv\Scripts\python.exe run.py
 ```
 

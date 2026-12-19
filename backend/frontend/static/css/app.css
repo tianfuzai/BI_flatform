@@ -189,14 +189,12 @@ tr:hover td { background: #fafbff; }
   .sidebar { width: 180px; }
 }
 
-/* ---------- 通用补充 ---------- */
 .hint { color: var(--muted); font-size: 12px; }
 .panel-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 .btn.recording { background: #fdecec; color: var(--bad); }
 .btn.recording:hover { background: #fbd9d9; }
 
-/* ---------- 看板筛选与联动 ---------- */
 .filter-panel { padding: 14px 16px; }
 .filter-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 .filter-row label {
@@ -209,7 +207,6 @@ tr:hover td { background: #fafbff; }
 .filter-row select:focus { outline: none; border-color: var(--primary); }
 .chip.active { background: #eef2ff; border-color: var(--primary); color: var(--primary); }
 
-/* ---------- 弹层：默认隐藏，.show 才展开 ---------- */
 .modal {
   display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, .48);
   z-index: 90; padding: 24px; align-items: center; justify-content: center;
@@ -227,7 +224,6 @@ tr:hover td { background: #fafbff; }
 }
 .modal-close:hover { color: var(--ink); }
 
-/* ---------- 报告编辑 ---------- */
 .edit-head { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 12px; }
 .edit-head label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); }
 .edit-head input, .edit-head select {
@@ -241,7 +237,6 @@ tr:hover td { background: #fafbff; }
 }
 .editor-area:focus { outline: none; border-color: var(--primary); }
 
-/* ---------- 报告片段与语音 ---------- */
 .snippet-box {
   margin-top: 14px; background: #fafbff; border: 1px solid var(--line);
   border-radius: 10px; padding: 12px 14px;
@@ -249,7 +244,6 @@ tr:hover td { background: #fafbff; }
 #snippetText { font-size: 13px; line-height: 1.85; color: #3c475c; white-space: pre-wrap; }
 #voiceHint { margin-top: 8px; min-height: 16px; }
 
-/* ---------- 历史详情与分页 ---------- */
 .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 14px; }
 .kv > div { background: #fafbff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
 .kv span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }

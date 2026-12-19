@@ -1,6 +1,3 @@
--- 建库脚本（MySQL 8.0 版）。字段与 SQLite 版一一对应，改表时两边一起改。
--- 用法：mysql -uroot -p < db/schema_mysql.sql
-
 CREATE DATABASE IF NOT EXISTS bi_platform
     DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 USE bi_platform;
